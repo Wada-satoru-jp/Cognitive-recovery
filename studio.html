@@ -4487,6 +4487,10 @@
                 if (v && typeof v === "object") return (v.tag === "strong" ? "[strong] " : "") + (v.text || "");
                 return "";
               }).filter(Boolean).join("\n")) + "</textarea></label>" +
+              '<div class="grid-2">' +
+                '<label class="field">セリフ履歴キー sceneId（空欄=ノード固有。同じキーのノード同士で被り回避を共有）<input type="text" id="nodeSceneId" value="' + escapeHtml(node.sceneId || "") + '" placeholder="例: relapse"></label>' +
+                '<label class="field" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="nodePreferStrong"' + (node.preferStrong ? " checked" : "") + '> [strong] セリフを優先（1日1回まで）</label>' +
+              "</div>" +
               '<div class="field"><span style="font-size:12px;color:var(--muted);font-weight:600;">通過時の変数変更（変数を選んで変更）</span><div id="nodeEffectsBuilder"></div></div>' +
               '<div class="var-chip-bar" id="varChipBar">' +
                 '<span style="font-size:11px;font-weight:700;color:var(--muted);align-self:center;margin-right:2px;">セリフ差し込み変数(クリックで挿入):</span>' +
@@ -4572,9 +4576,16 @@
                     '<label class="field">最大値<input type="number" id="nodeMaxVal" value="' + escapeHtml(node.maxValue !== undefined ? node.maxValue : 10) + '"></label>' +
                     '<label class="field">初期値<input type="number" id="nodeDefVal" value="' + escapeHtml(node.defaultValue !== undefined ? node.defaultValue : 5) + '"></label>' +
                   "</div>" +
+                  '<div class="grid-2">' +
+                    '<label class="field">刻み幅 step<input type="number" id="nodeStepVal" min="0" value="' + escapeHtml(node.step !== undefined ? node.step : "") + '" placeholder="空欄=1"></label>' +
+                    '<label class="field">単位 unit（値の後ろに表示）<input type="text" id="nodeUnit" value="' + escapeHtml(node.unit || "") + '" placeholder="例: %"></label>' +
+                  "</div>" +
                   '<label class="field">スライダー見出し<input type="text" id="nodeInputLabel" value="' + escapeHtml(node.inputLabel || "") + '" placeholder="例: 今の抵抗感（1=軽い 〜 10=無理）"></label>')
                 : imode === "time"
-                ? ('<label class="field">ワンタップ候補（カンマ区切り。+25分 / +1時間 / 17:00 形式）<input type="text" id="nodePresets" value="' + escapeHtml(node.presets || "") + '" placeholder="例: +25分, +1時間, 17:00, 19:00"></label>')
+                ? ('<div class="grid-2">' +
+                    '<label class="field">ワンタップ候補（カンマ区切り。+25分 / +1時間 / 17:00 形式）<input type="text" id="nodePresets" value="' + escapeHtml(node.presets || "") + '" placeholder="例: +25分, +1時間, 17:00, 19:00"></label>' +
+                    '<label class="field">時刻の前置き timePrefix<input type="text" id="nodeTimePrefix" value="' + escapeHtml(node.timePrefix || "") + '" placeholder="例: 明日の / 今日の"></label>' +
+                  "</div>")
                 : ('<div class="grid-2">' +
                     '<label class="field">プレースホルダー<input type="text" id="nodePlaceholder" value="' + escapeHtml(node.placeholder || "") + '" placeholder="例: 今やる最小の1手を一言で"></label>' +
                     '<label class="field">ワンタップ候補（カンマ区切り）<input type="text" id="nodePresets" value="' + escapeHtml(node.presets || "") + '" placeholder="例: ファイルを開く, メール1通だけ, 机を片付ける"></label>' +
@@ -4591,6 +4602,10 @@
               '<div class="grid-2">' +
                 '<label class="field">ミニ行動タイトル<input type="text" id="nodeActionTitle" value="' + escapeHtml(node.actionTitle || "") + '" placeholder="例: まずは30秒だけファイルを開く"></label>' +
                 '<label class="field">タイマー秒数<input type="number" id="nodeTimerSec" min="5" max="600" value="' + escapeHtml(node.timerSeconds || 30) + '"></label>' +
+              "</div>" +
+              '<div class="grid-2">' +
+                '<label class="field">秒数を変数から取る timerSecondsVar（優先1。空欄=使わない）<input type="text" id="nodeTimerSecVar" value="' + escapeHtml(node.timerSecondsVar || "") + '" placeholder="例: checkpointSec"></label>' +
+                '<label class="field">指定時刻までのタイマー timerUntilHour（優先2。0〜24時、空欄=使わない）<input type="number" id="nodeTimerUntilHour" min="0" max="24" value="' + escapeHtml(node.timerUntilHour !== undefined && node.timerUntilHour !== null ? node.timerUntilHour : "") + '"></label>' +
               "</div>" +
               '<div class="grid-2">' +
                 '<label class="field">達成ボタン文言<input type="text" id="nodeSuccessLabel" value="' + escapeHtml(node.successLabel || "✓ できた") + '"></label>' +
@@ -4640,7 +4655,8 @@
               '<div class="grid-2">' +
                 '<label class="field">リカバリー行動タイトル<input type="text" id="nodeActionTitle" value="' + escapeHtml(node.actionTitle || "") + '"></label>' +
                 '<label class="field">着火タイマー（分）<input type="number" id="nodeTimerMin" min="1" max="120" value="' + escapeHtml(node.timerMinutes || 5) + '"></label>' +
-              "</div>";
+              "</div>" +
+              '<label class="field">締めのひと言 closingText（空欄=既定文。<code>{{変数名}}</code>可）<input type="text" id="nodeClosingText" value="' + escapeHtml(node.closingText || "") + '" placeholder="タイマーを押したら、この画面は閉じていいよ。あとは手元だけ。"></label>';
           }
 
           html += "</div>";
@@ -4776,6 +4792,17 @@
           }).filter(Boolean);
           markDirty(); renderNodeList();
         });
+        const sceneIdEl = document.getElementById("nodeSceneId");
+        if (sceneIdEl) sceneIdEl.addEventListener("input", function (e) {
+          const v = e.target.value.trim();
+          if (v) node.sceneId = v; else delete node.sceneId;
+          markDirty();
+        });
+        const preferStrongEl = document.getElementById("nodePreferStrong");
+        if (preferStrongEl) preferStrongEl.addEventListener("change", function (e) {
+          if (e.target.checked) node.preferStrong = true; else delete node.preferStrong;
+          markDirty();
+        });
         const nodeEffectsBuilderEl = document.getElementById("nodeEffectsBuilder");
         if (nodeEffectsBuilderEl) {
           mountEffectsBuilder(nodeEffectsBuilderEl, sit, node.effects || "", function (serialized) {
@@ -4910,6 +4937,22 @@
             if (maxEl) maxEl.addEventListener("input", function (e) { node.maxValue = Number(e.target.value); markDirty(); });
             const defEl = document.getElementById("nodeDefVal");
             if (defEl) defEl.addEventListener("input", function (e) { node.defaultValue = Number(e.target.value); markDirty(); });
+            const stepEl = document.getElementById("nodeStepVal");
+            if (stepEl) stepEl.addEventListener("input", function (e) {
+              const v = Number(e.target.value);
+              if (e.target.value !== "" && v > 0) node.step = v; else delete node.step;
+              markDirty();
+            });
+            const unitEl = document.getElementById("nodeUnit");
+            if (unitEl) unitEl.addEventListener("input", function (e) {
+              if (e.target.value) node.unit = e.target.value; else delete node.unit;
+              markDirty();
+            });
+            const tpEl = document.getElementById("nodeTimePrefix");
+            if (tpEl) tpEl.addEventListener("input", function (e) {
+              if (e.target.value) node.timePrefix = e.target.value; else delete node.timePrefix;
+              markDirty();
+            });
             const lblEl = document.getElementById("nodeInputLabel");
             if (lblEl) lblEl.addEventListener("input", function (e) { node.inputLabel = e.target.value; markDirty(); });
             const phEl = document.getElementById("nodePlaceholder");
@@ -4993,6 +5036,17 @@
           });
           document.getElementById("nodeTimerSec").addEventListener("input", function (e) {
             node.timerSeconds = Math.max(5, Number(e.target.value) || 30); markDirty(); renderNodeList();
+          });
+          document.getElementById("nodeTimerSecVar").addEventListener("input", function (e) {
+            const v = e.target.value.trim();
+            if (v) node.timerSecondsVar = v; else delete node.timerSecondsVar;
+            markDirty();
+          });
+          document.getElementById("nodeTimerUntilHour").addEventListener("input", function (e) {
+            const raw = e.target.value;
+            const v = Number(raw);
+            if (raw !== "" && !isNaN(v)) node.timerUntilHour = Math.min(24, Math.max(0, Math.round(v))); else delete node.timerUntilHour;
+            markDirty();
           });
           document.getElementById("nodeSuccessLabel").addEventListener("input", function (e) {
             node.successLabel = e.target.value; markDirty(); renderNodeList();
@@ -5096,6 +5150,10 @@
           });
           document.getElementById("nodeTimerMin").addEventListener("input", function (e) {
             node.timerMinutes = Math.max(1, Number(e.target.value) || 5); markDirty();
+          });
+          document.getElementById("nodeClosingText").addEventListener("input", function (e) {
+            if (e.target.value) node.closingText = e.target.value; else delete node.closingText;
+            markDirty();
           });
         }
       }

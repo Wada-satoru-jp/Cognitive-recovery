@@ -276,6 +276,21 @@ def check_engine_regressions() -> None:
         fail("index.html: goToNode() 内で refreshClockVars() が呼ばれていません（泊まりタイマー後の時刻判定が古いままになります）")
 
 
+def check_studio_field_coverage() -> None:
+    """v0.4.3 回帰チェック：シナリオのノードで使っている項目が studio.html で編集できるか（未対応項目の取りこぼし防止）"""
+    studio = (ROOT_DIR / "studio.html").read_text(encoding="utf-8")
+    data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    keys: set[str] = set()
+    for sit in data.get("situations", []):
+        for n in sit.get("nodes", []):
+            keys.update(n.keys())
+    missing = sorted(k for k in keys if not re.search(r"node\." + re.escape(k) + r"\b", studio))
+    if missing:
+        fail("studio.html: シナリオで使われているのに編集UIが無いノード項目: " + ", ".join(missing))
+    else:
+        ok(f"studio.html: シナリオのノード項目 {len(keys)} 種をすべて編集できます")
+
+
 def check_flow_simulation() -> None:
     """v0.4.1 回帰チェック：フローシミュレーター（代表時間帯）で無限ループ・行き止まり・空の選択画面を検出"""
     if "--skip-sim" in sys.argv:
@@ -301,6 +316,7 @@ def main() -> int:
     check_html_js("index.html")
     check_html_js("studio.html")
     check_engine_regressions()
+    check_studio_field_coverage()
     check_flow_simulation()
     print(f"=== 結果: PASS={PASS} / WARN={WARN} / FAIL={FAIL} ===")
     return 1 if FAIL > 0 else 0
