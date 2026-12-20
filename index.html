@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f6f3ec">
+  <title>Cognitive recovery</title>
+  <style>
+    :root {
+      --bg-base: #f6f3ec;
+      --bg-sub: #eeeae1;
+      --surface: rgba(252, 251, 248, 0.92);
+      --surface-strong: rgba(252, 251, 248, 0.96);
+      --border: #dfdbd1;
+      --border-strong: #cec9bc;
+      --text-main: #2d2a26;
+      --text-sub: #6f6a61;
+      --accent: #5d7683;
+      --accent-soft: #e6ecef;
+      --ok: #537a67;
+      --ok-soft: #e6efe9;
+      --warn: #a67638;
+      --warn-soft: #f5ede0;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: linear-gradient(180deg, #faf8f3 0%, #f4f0e6 55%, #ece7dc 100%);
+    }
+
+    /* ===== HOME SCREEN ===== */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .home-screen {
+      padding: calc(var(--safe-top) + 20px) 18px calc(var(--safe-bottom) + 18px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 18px;
+    }
+
+    .home-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .home-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .home-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .preview-badge {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--warn-soft);
+      color: #845a25;
+      border: 1px solid #dec9a7;
+      white-space: nowrap;
+    }
+
+    .preview-badge.visible {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .sound-toggle-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-strong);
+      color: var(--text-main);
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(45, 42, 38, 0.06);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.05em;
+      margin: 2px 2px 8px;
+    }
+
+    .situation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .situation-card {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      padding: 16px 16px 16px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 12px rgba(45, 42, 38, 0.06);
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+      overflow: hidden;
+    }
+
+    .situation-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--card-accent, var(--accent));
+    }
+
+    .situation-card:active {
+      transform: scale(0.985);
+      border-color: var(--card-accent, var(--accent));
+      background: #f5f2ea;
+    }
+
+    .situation-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .situation-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .situation-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+    }
+
+    .situation-sub {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin: 4px 0 0;
+      line-height: 1.45;
+    }
+
+    .situation-arrow {
+      font-size: 18px;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    /* ===== PLAY SCREEN (ADVENTURE MODE) ===== */
+    .play-screen {
+      background: var(--bg-base);
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.45s ease;
+      overflow: hidden;
+    }
+
+    .bg-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .bg-video.hidden {
+      display: none;
+    }
+
+    .bg-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(246, 243, 236, 0.72) 0%,
+        rgba(246, 243, 236, 0.22) 34%,
+        rgba(246, 243, 236, 0.72) 72%,
+        rgba(246, 243, 236, 0.94) 100%
+      );
+      pointer-events: none;
+    }
+
+    .play-hud {
+      position: relative;
+      z-index: 10;
+      padding: calc(var(--safe-top) + 10px) 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(252, 251, 248, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(45, 42, 38, 0.06);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .hud-badge {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(252, 251, 248, 0.9);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 700;
+      max-width: 170px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 6px rgba(45, 42, 38, 0.05);
+    }
+
+    .stage-area {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 18px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .char-portrait {
+      max-height: 100%;
+      max-width: 92%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 22px rgba(45, 42, 38, 0.18));
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .char-fallback {
+      width: 126px;
+      height: 126px;
+      margin: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ffffff, #ece7dc);
+      border: 2px solid var(--char-accent, var(--accent));
+      box-shadow: 0 10px 26px -8px rgba(45, 42, 38, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      padding: 10px;
+      flex-shrink: 0;
+    }
+
+    .char-fallback-initial {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--char-accent, var(--accent));
+    }
+
+    .char-fallback-role {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .char-fallback-exp {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+    }
+
+    /* Bottom novel box */
+    .bottom-panel {
+      position: relative;
+      z-index: 15;
+      padding: 0 14px calc(var(--safe-bottom) + 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choices-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: rgba(252, 251, 248, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-main);
+      font-size: 14.5px;
+      font-weight: 600;
+      text-align: left;
+      line-height: 1.4;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(45, 42, 38, 0.06);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.985);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .dialogue-box {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 13px 15px 11px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(45, 42, 38, 0.08);
+    }
+
+    .speaker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .speaker-plate {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .speaker-bar {
+      width: 4px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--char-accent, var(--accent));
+    }
+
+    .speaker-role {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .voice-btn {
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-sub);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .voice-btn.hidden {
+      display: none;
+    }
+
+    .dialogue-text {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--text-main);
+      letter-spacing: 0.01em;
+      white-space: pre-wrap;
+    }
+
+    .dialogue-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .tap-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      animation: pulseHint 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.45; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(2px); }
+    }
+
+    /* Ending action card */
+    .ending-card {
+      border-radius: 16px;
+      border: 1px solid #bfd2c6;
+      background: linear-gradient(135deg, #fcfbf8, #edf3ef);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 6px 18px rgba(45, 42, 38, 0.08);
+    }
+
+    .ending-recap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ending-recap span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #5f6f66;
+      background: #fff;
+      border: 1px solid #d5e2da;
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .ending-closing {
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #4f4a43;
+    }
+
+    .ending-done {
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px dashed #bfd2c6;
+      padding-top: 10px;
+    }
+
+    .ending-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ok);
+      text-transform: uppercase;
+    }
+
+    .ending-title {
+      margin: 2px 0 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+    }
+
+    .timer-display {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .timer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--ok);
+      color: #fcfbf8;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-strong);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ending-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .interactive-card {
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(45, 42, 38, 0.08);
+    }
+
+    .interactive-card.hidden { display: none; }
+
+    .slider-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slider-val-num {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cr-range {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 28px;
+    }
+
+    .cr-text-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .cr-text-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-sub);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .preset-chip:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .action-branch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .error-banner {
+      margin: 24px 18px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #f9ecea;
+      border: 1px solid #dfb8b4;
+      color: #8c3d36;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- HOME SCREEN -->
+    <section class="screen home-screen" id="homeScreen">
+      <header class="home-header">
+        <div>
+          <h1 class="home-title" id="appTitle">Cognitive recovery</h1>
+          <p class="home-sub">今の状態を選んで、本来の目的に認知を戻す</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="preview-badge" id="previewBadge">PREVIEW</span>
+          <button class="sound-toggle-btn" id="homeSoundBtn" type="button" aria-label="音声・BGM切替">🔊</button>
+        </div>
+      </header>
+
+      <div>
+        <div class="section-label">今のシチュエーションを選択</div>
+        <div class="situation-list" id="situationList"></div>
+      </div>
+    </section>
+
+    <!-- PLAY SCREEN -->
+    <section class="screen play-screen hidden" id="playScreen">
+      <div class="bg-layer" id="bgLayer">
+        <video class="bg-video hidden" id="bgVideo" playsinline webkit-playsinline preload="auto"></video>
+      </div>
+      <div class="bg-vignette"></div>
+
+      <header class="play-hud">
+        <div class="hud-group">
+          <button class="hud-btn" id="homeBtn" type="button" aria-label="トップに戻る">✕</button>
+          <button class="hud-btn" id="backBtn" type="button" aria-label="1つ戻る">←</button>
+        </div>
+        <div class="hud-badge" id="situationBadge">-</div>
+        <div class="hud-group">
+          <button class="hud-btn" id="bgmBtn" type="button" aria-label="BGM切替">♪</button>
+        </div>
+      </header>
+
+      <div class="stage-area" id="stageArea"></div>
+
+      <div class="bottom-panel">
+        <div class="choices-wrap" id="choicesWrap"></div>
+        <div class="interactive-card hidden" id="interactiveCard" style="display:none;"></div>
+        <div class="ending-card hidden" id="endingCard" style="display:none;"></div>
+        <div class="dialogue-box" id="dialogueBox" role="button" tabindex="0">
+          <div>
+            <div class="speaker-row">
+              <div class="speaker-plate">
+                <span class="speaker-bar" id="speakerBar"></span>
+                <span id="speakerName">-</span>
+                <span class="speaker-role" id="speakerRole"></span>
+              </div>
+              <button class="voice-btn hidden" id="voiceReplayBtn" type="button">▶ 音声</button>
+            </div>
+            <p class="dialogue-text" id="dialogueText"></p>
+          </div>
+          <div class="dialogue-footer">
+            <span class="tap-hint" id="tapHint"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <audio id="bgmAudio" loop playsinline></audio>
+  <audio id="voiceAudio" playsinline></audio>
+
+  <script src="./data/scenario_data.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const PREVIEW_STORAGE_KEY = "cr_studio_preview_data";
+      const SOUND_STORAGE_KEY = "cr_sound_enabled";
+
+      let appData = null;
+      let soundEnabled = localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
+
+      let currentSituation = null;
+      let currentNode = null;
+      let historyStack = [];
+      let currentBgmPath = "";
+
+      // Typewriter state
+      let typingTimer = null;
+      let isTyping = false;
+      let fullText = "";
+
+      // Recovery countdown timer state
+      let countdownInterval = null;
+      let countdownRemainingSec = 0;
+      let countdownRunning = false;
+
+      // DOM refs
+      const homeScreen = document.getElementById("homeScreen");
+      const playScreen = document.getElementById("playScreen");
+      const appTitleEl = document.getElementById("appTitle");
+      const previewBadge = document.getElementById("previewBadge");
+      const homeSoundBtn = document.getElementById("homeSoundBtn");
+      const situationList = document.getElementById("situationList");
+
+      const bgLayer = document.getElementById("bgLayer");
+      const bgVideo = document.getElementById("bgVideo");
+      let currentVideoPath = "";
+      const homeBtn = document.getElementById("homeBtn");
+      const backBtn = document.getElementById("backBtn");
+      const situationBadge = document.getElementById("situationBadge");
+      const bgmBtn = document.getElementById("bgmBtn");
+      const stageArea = document.getElementById("stageArea");
+      const choicesWrap = document.getElementById("choicesWrap");
+      const interactiveCard = document.getElementById("interactiveCard");
+      const endingCard = document.getElementById("endingCard");
+      const MEMORY_STORAGE_KEY = "cr_session_memory_v1";
+      let isPreviewMode = false;
+      let sessionVars = {};
+      let simParams = { hour: null, count: null, minsAgo: null, pace: "" };
+      // セッション内の時刻追従（v0.4.1）：シミュレーター時刻のずれ（ms）とセッション開始時刻
+      let clockOffsetMs = 0;
+      let sessionStartMs = 0;
+
+      function refreshClockVars() {
+        if (!sessionStartMs) return;
+        const nowMs = Date.now();
+        const eff = new Date(nowMs + clockOffsetMs);
+        const h = eff.getHours();
+        const slot = getTimeSlotInfo(h);
+        sessionVars.hour = h;
+        sessionVars.minute = eff.getMinutes();
+        sessionVars.timeSlot = slot.slot;
+        sessionVars.timeLabel = slot.label;
+        sessionVars.lateHour = (h < 12) ? (h + 24) : h;
+        sessionVars.hoursTo17 = Math.max(0, 17 - h);
+        sessionVars.hoursTo21 = Math.max(0, 21 - h);
+        sessionVars.sessionMin = Math.floor((nowMs - sessionStartMs) / 60000);
+      }
+      let nodeShownAt = 0;
+      let responseSamples = [];
+      const dialogueBox = document.getElementById("dialogueBox");
+      const speakerBar = document.getElementById("speakerBar");
+      const speakerName = document.getElementById("speakerName");
+      const speakerRole = document.getElementById("speakerRole");
+      const voiceReplayBtn = document.getElementById("voiceReplayBtn");
+      const dialogueText = document.getElementById("dialogueText");
+      const tapHint = document.getElementById("tapHint");
+
+      const bgmAudio = document.getElementById("bgmAudio");
+      const voiceAudio = document.getElementById("voiceAudio");
+
+      function getDateKeyFromDate(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+
+      function getTodayKey() {
+        return getDateKeyFromDate(new Date());
+      }
+
+      function getTimeSlotInfo(h) {
+        if (h >= 0 && h <= 4) return { slot: "late_night", label: "深夜" };
+        if (h >= 5 && h <= 10) return { slot: "morning", label: "朝" };
+        if (h >= 11 && h <= 16) return { slot: "daytime", label: "昼" };
+        if (h >= 17 && h <= 20) return { slot: "evening", label: "夕方" };
+        return { slot: "night", label: "夜" };
+      }
+
+      function formatSinceLastRun(minsAgo, prevDate) {
+        if (minsAgo < 0 || !prevDate) return "初回";
+        if (minsAgo < 1) return "たった今";
+        if (minsAgo < 60) return Math.round(minsAgo) + "分前";
+        if (minsAgo < 60 * 24) return Math.round((minsAgo / 60) * 10) / 10 + "時間前";
+        const days = Math.floor(minsAgo / (60 * 24));
+        if (days === 1) {
+          const hh = String(prevDate.getHours()).padStart(2, "0");
+          const mm = String(prevDate.getMinutes()).padStart(2, "0");
+          return "昨日 " + hh + ":" + mm;
+        }
+        return days + "日前";
+      }
+
+      function playGentleChime() {
+        if (!soundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const now = ctx.currentTime;
+          [523.25, 659.25].forEach(function (freq, idx) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.45);
+          });
+        } catch (_) {}
+      }
+
+      function loadMemory() {
+        try {
+          const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              const today = getTodayKey();
+              if (parsed.dateKey !== today) {
+                // Check streak
+                if (parsed.dateKey) {
+                  const y = new Date();
+                  y.setDate(y.getDate() - 1);
+                  if (parsed.dateKey === getDateKeyFromDate(y)) {
+                    parsed.streakDays = (Number(parsed.streakDays) || 1) + 1;
+                  } else {
+                    parsed.streakDays = 1;
+                  }
+                } else {
+                  parsed.streakDays = 1;
+                }
+                parsed.dateKey = today;
+                parsed.todayCounts = {};
+              }
+              parsed.todayCounts = parsed.todayCounts || {};
+              parsed.lastVariants = parsed.lastVariants || {};
+              parsed.lineHistory = parsed.lineHistory || {};
+              parsed.strongDate = parsed.strongDate || "";
+              parsed.lastRandomRoute = parsed.lastRandomRoute || {};
+              parsed.totalCount = Number(parsed.totalCount) || 0;
+              parsed.streakDays = Number(parsed.streakDays) || 1;
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return {
+          dateKey: getTodayKey(),
+          todayCounts: {},
+          totalCount: 0,
+          streakDays: 1,
+          lastRunAt: "",
+          lastSituationId: "",
+          lastVariants: {},
+          lineHistory: {},
+          strongDate: "",
+          lastRandomRoute: {},
+          lastReason: "",
+          lastEnding: ""
+        };
+      }
+
+      function saveMemory(mem) {
+        try { localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(mem)); } catch (_) {}
+      }
+
+      function recordResponseSpeed(sourceType) {
+        if (!nodeShownAt) return;
+        const elapsed = Math.max(50, Math.round(performance.now() - nodeShownAt));
+        nodeShownAt = 0;
+        const sec = Math.round(elapsed / 100) / 10;
+        sessionVars.lastResponseMs = elapsed;
+        sessionVars.lastResponseSec = sec;
+
+        if (sourceType === "input") {
+          if (simParams.pace === "fast") {
+            sessionVars.meterResponseSec = 1.0;
+          } else if (simParams.pace === "slow") {
+            sessionVars.meterResponseSec = 9.0;
+          } else {
+            sessionVars.meterResponseSec = sec;
+          }
+        }
+
+        // dialogue ノードのセリフ送りタップは rushCount / hesitationCount に数えない
+        if (sourceType !== "dialogue") {
+          responseSamples.push(elapsed);
+          const avg = Math.round(responseSamples.reduce(function (a, b) { return a + b; }, 0) / responseSamples.length);
+          sessionVars.avgResponseMs = avg;
+          sessionVars.avgResponseSec = Math.round(avg / 100) / 10;
+
+          if (elapsed >= 5000) {
+            sessionVars.hesitationCount = (Number(sessionVars.hesitationCount) || 0) + 1;
+          }
+          if (elapsed <= 1200) {
+            sessionVars.rushCount = (Number(sessionVars.rushCount) || 0) + 1;
+          }
+
+          if (simParams.pace) {
+            sessionVars.tapPace = simParams.pace;
+          } else if (elapsed <= 1200) {
+            sessionVars.tapPace = "fast";
+          } else if (elapsed >= 5000) {
+            sessionVars.tapPace = "slow";
+          } else {
+            sessionVars.tapPace = "normal";
+          }
+        }
+        updatePreviewTelemetry();
+      }
+
+      function updatePreviewTelemetry() {
+        if (!isPreviewMode) return;
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: "cr_telemetry",
+              nodeId: currentNode ? currentNode.id : "",
+              vars: sessionVars
+            }, "*");
+          }
+        } catch (_) {}
+      }
+
+      function parseScalar(raw) {
+        const s = String(raw || "").trim().replace(/^["']|["']$/g, "");
+        if (s === "true") return true;
+        if (s === "false") return false;
+        if (s !== "" && !isNaN(Number(s))) return Number(s);
+        return s;
+      }
+
+      function applyEffects(effectsStr) {
+        if (!effectsStr) return;
+        const parts = String(effectsStr).split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        parts.forEach(function (expr) {
+          const m = expr.match(/^([a-zA-Z0-9_]+)\s*(\+=|-=|\*=|\/=|=)\s*(.+)$/);
+          if (!m) return;
+          const key = m[1];
+          const op = m[2];
+          const val = parseScalar(m[3]);
+          if (op === "+=") {
+            sessionVars[key] = (Number(sessionVars[key]) || 0) + (Number(val) || 0);
+          } else if (op === "-=") {
+            sessionVars[key] = (Number(sessionVars[key]) || 0) - (Number(val) || 0);
+          } else if (op === "*=") {
+            sessionVars[key] = Math.round(((Number(sessionVars[key]) || 0) * (Number(val) || 1)) * 100) / 100;
+          } else if (op === "/=") {
+            const denom = Number(val) || 1;
+            sessionVars[key] = Math.round(((Number(sessionVars[key]) || 0) / denom) * 100) / 100;
+          } else {
+            sessionVars[key] = val;
+          }
+          if (key === "reason" || key === "lastReason") {
+            const mem = loadMemory();
+            mem.lastReason = String(val);
+            saveMemory(mem);
+            sessionVars.lastReason = String(val);
+          }
+        });
+        updatePreviewTelemetry();
+      }
+
+      function evalAtomCondition(atom) {
+        const s = String(atom || "").trim();
+        if (!s) return true;
+        const m = s.match(/^([a-zA-Z0-9_]+)\s*(>=|<=|!=|==|~=|!~|=|>|<)\s*(.+)$/);
+        if (!m) {
+          return !!sessionVars[s];
+        }
+        const lhs = sessionVars[m[1]];
+        const op = m[2];
+        const rawRhs = String(m[3] || "").trim();
+        let rhs = parseScalar(rawRhs);
+        if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(rawRhs) && rawRhs !== "true" && rawRhs !== "false" && sessionVars[rawRhs] !== undefined) {
+          rhs = sessionVars[rawRhs];
+        }
+        const lhsNum = Number(lhs);
+        const rhsNum = Number(rhs);
+        const bothNum = (lhs !== undefined && lhs !== "" && !isNaN(lhsNum) && !isNaN(rhsNum));
+        if (op === ">=") return bothNum ? lhsNum >= rhsNum : false;
+        if (op === "<=") return bothNum ? lhsNum <= rhsNum : false;
+        if (op === ">") return bothNum ? lhsNum > rhsNum : false;
+        if (op === "<") return bothNum ? lhsNum < rhsNum : false;
+        if (op === "~=") return String(lhs === undefined ? "" : lhs).indexOf(String(rhs)) !== -1;
+        if (op === "!~") return String(lhs === undefined ? "" : lhs).indexOf(String(rhs)) === -1;
+        if (op === "!=") return String(lhs === undefined ? "" : lhs) !== String(rhs);
+        return String(lhs === undefined ? "" : lhs) === String(rhs);
+      }
+
+      function evalCondition(condStr) {
+        const s = String(condStr || "").trim();
+        if (!s) return true;
+        return s.split("||").some(function (orPart) {
+          return orPart.split("&&").every(function (andPart) {
+            return evalAtomCondition(andPart);
+          });
+        });
+      }
+
+      function interpolateText(str) {
+        return String(str || "").replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, function (_, key) {
+          const v = sessionVars[key];
+          return (v === undefined || v === null) ? "" : String(v);
+        });
+      }
+
+      function pickNodeText(node) {
+        const list = [];
+        if (node.text && String(node.text).trim()) {
+          list.push({ text: String(node.text).trim(), tag: "" });
+        }
+        (node.textVariants || []).forEach(function (v) {
+          if (!v) return;
+          if (typeof v === "string") {
+            if (v.trim()) list.push({ text: v.trim(), tag: "" });
+          } else if (typeof v === "object" && v.text && String(v.text).trim()) {
+            list.push({ text: String(v.text).trim(), tag: String(v.tag || "").trim() });
+          }
+        });
+        if (!list.length) return "";
+
+        const mem = loadMemory();
+        const today = getTodayKey();
+        const strongUsedToday = (mem.strongDate === today);
+        const sceneKey = node.sceneId ? String(node.sceneId) : ((currentSituation ? currentSituation.id : "") + ":" + node.id);
+        mem.lineHistory = mem.lineHistory || {};
+        const history = Array.isArray(mem.lineHistory[sceneKey]) ? mem.lineHistory[sceneKey] : [];
+
+        if (list.length === 1) {
+          if (list[0].tag === "strong") {
+            mem.strongDate = today;
+          }
+          history.push(0);
+          mem.lineHistory[sceneKey] = history.slice(-20);
+          saveMemory(mem);
+          return interpolateText(list[0].text);
+        }
+
+        const avoidCount = list.length >= 4 ? 3 : 1;
+        const recent = history.slice(-avoidCount);
+        const recentSet = new Set(recent);
+
+        let candidates = [];
+        for (let i = 0; i < list.length; i++) {
+          if (recentSet.has(i)) continue;
+          if (strongUsedToday && list[i].tag === "strong") continue;
+          candidates.push(i);
+        }
+
+        let chosenIdx = -1;
+        if (candidates.length > 0) {
+          if (node.preferStrong && !strongUsedToday) {
+            const strongCands = candidates.filter(function (i) { return list[i].tag === "strong"; });
+            if (strongCands.length > 0) {
+              chosenIdx = strongCands[Math.floor(Math.random() * strongCands.length)];
+            }
+          }
+          if (chosenIdx === -1) {
+            chosenIdx = candidates[Math.floor(Math.random() * candidates.length)];
+          }
+        } else {
+          // 候補が全部外れたときは、いちばん古く出たセリフを出す（止まらないこと）
+          const nonStrongIndices = [];
+          for (let i = 0; i < list.length; i++) {
+            if (!(strongUsedToday && list[i].tag === "strong")) nonStrongIndices.push(i);
+          }
+          const pool = nonStrongIndices.length ? nonStrongIndices : list.map(function (_, i) { return i; });
+          let oldestIdx = pool[0];
+          let oldestPos = Infinity;
+          pool.forEach(function (i) {
+            const p = history.lastIndexOf(i);
+            if (p < oldestPos) {
+              oldestPos = p;
+              oldestIdx = i;
+            }
+          });
+          chosenIdx = oldestIdx;
+        }
+
+        history.push(chosenIdx);
+        mem.lineHistory[sceneKey] = history.slice(-20);
+        mem.lastVariants[sceneKey] = chosenIdx;
+        if (list[chosenIdx].tag === "strong") {
+          mem.strongDate = today;
+        }
+        saveMemory(mem);
+        return interpolateText(list[chosenIdx].text);
+      }
+
+      function resolveConditionNode(node) {
+        const rules = node.rules || [];
+        if (node.conditionMode === "random") {
+          const valid = rules
+            .map(function (r, idx) { return { r: r, idx: idx, w: Math.max(1, Number(r.weight) || 1) }; })
+            .filter(function (x) { return x.r && x.r.nextNodeId; });
+          if (!valid.length) return node.fallbackNodeId || "";
+          if (valid.length === 1) return valid[0].r.nextNodeId;
+
+          const mem = loadMemory();
+          const key = (currentSituation ? currentSituation.id : "") + ":" + node.id;
+          const lastIdx = typeof mem.lastRandomRoute[key] === "number" ? mem.lastRandomRoute[key] : -1;
+          const pool = valid.filter(function (x) { return x.idx !== lastIdx; });
+          const usePool = pool.length ? pool : valid;
+          const totalW = usePool.reduce(function (acc, x) { return acc + x.w; }, 0);
+          let roll = Math.random() * totalW;
+          let picked = usePool[usePool.length - 1];
+          for (let i = 0; i < usePool.length; i++) {
+            roll -= usePool[i].w;
+            if (roll <= 0) { picked = usePool[i]; break; }
+          }
+          mem.lastRandomRoute[key] = picked.idx;
+          saveMemory(mem);
+          return picked.r.nextNodeId;
+        }
+
+        for (let i = 0; i < rules.length; i++) {
+          const r = rules[i];
+          if (r && r.nextNodeId && evalCondition(r.when)) {
+            return r.nextNodeId;
+          }
+        }
+        return node.fallbackNodeId || "";
+      }
+
+      function loadData() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("simHour") !== null && params.get("simHour") !== "") {
+          simParams.hour = Number(params.get("simHour"));
+        }
+        if (params.get("simCount") !== null && params.get("simCount") !== "") {
+          simParams.count = Number(params.get("simCount"));
+        }
+        if (params.get("simMinsAgo") !== null && params.get("simMinsAgo") !== "") {
+          simParams.minsAgo = Number(params.get("simMinsAgo"));
+        }
+        if (params.get("simPace")) {
+          simParams.pace = String(params.get("simPace"));
+        }
+        if (params.get("preview") === "1") {
+          isPreviewMode = true;
+          const raw = localStorage.getItem(PREVIEW_STORAGE_KEY);
+          if (raw) {
+            try {
+              appData = JSON.parse(raw);
+              previewBadge.classList.add("visible");
+              return true;
+            } catch (e) {
+              console.warn("Preview data parse failed, falling back to scenario_data.js", e);
+            }
+          }
+        }
+        if (window.COGNITIVE_RECOVERY_DATA) {
+          appData = window.COGNITIVE_RECOVERY_DATA;
+          return true;
+        }
+        return false;
+      }
+
+      function showFatalError(msg) {
+        homeScreen.innerHTML = '<div class="error-banner">' + escapeHtml(msg) + "</div>";
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function resolveAssetUrl(path) {
+        if (!path) return "";
+        if (path.indexOf("data:") === 0 || path.indexOf("blob:") === 0 || path.indexOf("http://") === 0 || path.indexOf("https://") === 0) {
+          return path;
+        }
+        return encodeURI(path);
+      }
+
+      function vibrateLight(ms) {
+        try {
+          if (navigator && typeof navigator.vibrate === "function") {
+            navigator.vibrate(ms || 12);
+          }
+        } catch (e) {}
+      }
+
+      function updateSoundButtons() {
+        homeSoundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+        bgmBtn.textContent = soundEnabled ? "♪" : "🔇";
+        bgmBtn.style.opacity = soundEnabled ? "1" : "0.55";
+      }
+
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        localStorage.setItem(SOUND_STORAGE_KEY, String(soundEnabled));
+        updateSoundButtons();
+        if (!soundEnabled) {
+          bgmAudio.pause();
+          voiceAudio.pause();
+        } else if (currentSituation && currentBgmPath) {
+          bgmAudio.play().catch(function () {});
+        }
+      }
+
+      function getCharacterById(id) {
+        const list = (appData && appData.characters) || [];
+        return list.find(function (c) { return c.id === id; }) || list[0] || null;
+      }
+
+      function getBackgroundById(id) {
+        const list = (appData && appData.assets && appData.assets.backgrounds) || [];
+        return list.find(function (b) { return b.id === id; }) || list[0] || null;
+      }
+
+      function getBgmById(id) {
+        const list = (appData && appData.assets && appData.assets.bgm) || [];
+        return list.find(function (m) { return m.id === id; }) || null;
+      }
+
+      function renderHome() {
+        appTitleEl.textContent = appData.appTitle || "Cognitive recovery";
+        updateSoundButtons();
+
+        // Situation cards
+        situationList.innerHTML = "";
+        (appData.situations || []).forEach(function (sit) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "situation-card";
+          card.style.setProperty("--card-accent", sit.accentColor || "#5b9bd5");
+          card.innerHTML =
+            '<div class="situation-icon">' + escapeHtml(sit.icon || "🧭") + "</div>" +
+            '<div class="situation-meta">' +
+              '<h2 class="situation-title">' + escapeHtml(sit.title) + "</h2>" +
+              '<p class="situation-sub">' + escapeHtml(sit.subtitle || sit.description || "") + "</p>" +
+            "</div>" +
+            '<span class="situation-arrow">›</span>';
+          card.addEventListener("click", function () {
+            startSituation(sit.id);
+          });
+          situationList.appendChild(card);
+        });
+      }
+
+      function startSituation(situationId) {
+        const sit = (appData.situations || []).find(function (s) { return s.id === situationId; });
+        if (!sit) return;
+
+        currentSituation = sit;
+        historyStack = [];
+        stopCountdown();
+
+        const now = new Date();
+        const mem = loadMemory();
+        const prevRunAt = mem.lastRunAt || "";
+        const prevDate = prevRunAt ? new Date(prevRunAt) : null;
+        let minsSince = -1;
+        if (simParams.minsAgo !== null && !isNaN(simParams.minsAgo)) {
+          minsSince = simParams.minsAgo;
+        } else if (prevDate && !isNaN(prevDate.getTime())) {
+          minsSince = Math.max(0, Math.round((now.getTime() - prevDate.getTime()) / 60000));
+        }
+        const hoursSince = minsSince >= 0 ? Math.round((minsSince / 60) * 10) / 10 : -1;
+        const daysSince = minsSince >= 0 ? Math.floor(minsSince / (60 * 24)) : -1;
+        const effPrevDate = (simParams.minsAgo !== null && !isNaN(simParams.minsAgo) && simParams.minsAgo >= 0)
+          ? new Date(now.getTime() - simParams.minsAgo * 60000)
+          : prevDate;
+
+        mem.todayCounts[sit.id] = (mem.todayCounts[sit.id] || 0) + 1;
+        mem.totalCount = (Number(mem.totalCount) || 0) + 1;
+        mem.lastRunAt = now.toISOString();
+        const prevSitId = mem.lastSituationId || "";
+        mem.lastSituationId = sit.id;
+        saveMemory(mem);
+
+        const effHour = (simParams.hour !== null && !isNaN(simParams.hour)) ? simParams.hour : now.getHours();
+        sessionStartMs = now.getTime();
+        clockOffsetMs = (effHour - now.getHours()) * 3600000;
+        const slotInfo = getTimeSlotInfo(effHour);
+        const dow = now.getDay();
+        responseSamples = [];
+        nodeShownAt = 0;
+
+        sessionVars = {
+          // 時刻自動取得
+          hour: effHour,
+          minute: now.getMinutes(),
+          dayOfWeek: dow,
+          isWeekend: (dow === 0 || dow === 6) ? 1 : 0,
+          timeSlot: slotInfo.slot,
+          timeLabel: slotInfo.label,
+          lateHour: (effHour < 12) ? (effHour + 24) : effHour,
+          hoursTo17: Math.max(0, 17 - effHour),
+          hoursTo21: Math.max(0, 21 - effHour),
+          // 前回の起動日時・セッション記憶
+          todayCount: (simParams.count !== null && !isNaN(simParams.count)) ? simParams.count : mem.todayCounts[sit.id],
+          totalCount: mem.totalCount,
+          streakDays: mem.streakDays || 1,
+          lastRunAt: prevRunAt,
+          lastRunText: formatSinceLastRun(minsSince, effPrevDate),
+          minsSinceLastRun: minsSince,
+          hoursSinceLastRun: hoursSince,
+          daysSinceLastRun: daysSince,
+          lastSituationId: prevSitId,
+          lastReason: mem.lastReason || "",
+          lastEnding: mem.lastEnding || "",
+          // タップスピード・反応計測
+          lastResponseMs: 0,
+          lastResponseSec: 0,
+          avgResponseMs: 0,
+          avgResponseSec: 0,
+          hesitationCount: 0,
+          rushCount: 0,
+          tapPace: simParams.pace || "normal",
+          meterResponseSec: 0,
+          microStep: "対象ファイルを開く",
+          fatigue: 0,
+          stress: 0,
+          ambiguity: 0,
+          // 進行・アクション状態
+          stepCount: 0,
+          actionCompleted: 0,
+          actionElapsedSec: 0,
+          actionTimedOut: 0
+        };
+        (appData.variables || []).forEach(function (v) {
+          if (!v || !v.name) return;
+          if (sessionVars[v.name] === undefined) {
+            if (v.type === "text") {
+              sessionVars[v.name] = String(v.initialValue || "");
+            } else {
+              sessionVars[v.name] = (v.initialValue !== undefined && v.initialValue !== "" && !isNaN(Number(v.initialValue)))
+                ? Number(v.initialValue)
+                : 0;
+            }
+          }
+        });
+        updatePreviewTelemetry();
+
+        situationBadge.textContent = (sit.icon ? sit.icon + " " : "") + sit.title;
+        homeScreen.classList.add("hidden");
+        playScreen.classList.remove("hidden");
+
+        // Unlock & apply default BGM if configured
+        if (sit.defaultBgmId) {
+          applyBgm(sit.defaultBgmId);
+        }
+
+        const startId = sit.startNodeId || (sit.nodes && sit.nodes[0] && sit.nodes[0].id);
+        if (startId) {
+          goToNode(startId, false);
+        }
+      }
+
+      function isVideoPath(path) {
+        if (!path) return false;
+        return /^data:video\//i.test(path) || /\.(mp4|mov|m4v)(\?.*)?$/i.test(path);
+      }
+
+      function getBaseBgmVolume() {
+        return (appData && appData.settings && typeof appData.settings.defaultBgmVolume === "number")
+          ? appData.settings.defaultBgmVolume
+          : 0.35;
+      }
+
+      function setBgmDucking(ducked) {
+        if (!bgmAudio) return;
+        const base = getBaseBgmVolume();
+        bgmAudio.volume = ducked ? Math.max(0.05, base * 0.25) : base;
+      }
+
+      function stopBgVideo() {
+        if (!bgVideo) return;
+        try { bgVideo.pause(); } catch (_) {}
+        if (bgVideo.getAttribute("src")) {
+          bgVideo.removeAttribute("src");
+          try { bgVideo.load(); } catch (_) {}
+        }
+        bgVideo.classList.add("hidden");
+        currentVideoPath = "";
+        setBgmDucking(false);
+      }
+
+      if (bgVideo) {
+        bgVideo.addEventListener("ended", function () {
+          setBgmDucking(false);
+        });
+      }
+
+      function exitToHome() {
+        stopTyping();
+        stopCountdown();
+        stopBgVideo();
+        bgmAudio.pause();
+        bgmAudio.currentTime = 0;
+        currentBgmPath = "";
+        voiceAudio.pause();
+        currentSituation = null;
+        currentNode = null;
+        historyStack = [];
+        playScreen.classList.add("hidden");
+        homeScreen.classList.remove("hidden");
+      }
+
+      function applyBgm(bgmId) {
+        if (!bgmId) return;
+        const bgm = getBgmById(bgmId);
+        if (!bgm || !bgm.path) return;
+        const resolved = resolveAssetUrl(bgm.path);
+        if (currentBgmPath === resolved) {
+          if (soundEnabled && bgmAudio.paused) {
+            bgmAudio.play().catch(function () {});
+          }
+          return;
+        }
+        currentBgmPath = resolved;
+        bgmAudio.src = resolved;
+        bgmAudio.volume = (appData.settings && typeof appData.settings.defaultBgmVolume === "number")
+          ? appData.settings.defaultBgmVolume
+          : 0.35;
+        if (soundEnabled) {
+          bgmAudio.play().catch(function () {});
+        }
+      }
+
+      function playVoice(path) {
+        voiceAudio.pause();
+        if (!path) {
+          if (currentNode && currentNode.videoPath) {
+            voiceReplayBtn.textContent = "▶ 動画再生";
+            voiceReplayBtn.classList.remove("hidden");
+          } else {
+            voiceReplayBtn.classList.add("hidden");
+          }
+          return;
+        }
+        voiceReplayBtn.textContent = "▶ 音声";
+        voiceReplayBtn.classList.remove("hidden");
+        voiceAudio.src = resolveAssetUrl(path);
+        voiceAudio.volume = (appData.settings && typeof appData.settings.defaultVoiceVolume === "number")
+          ? appData.settings.defaultVoiceVolume
+          : 1.0;
+        const autoPlay = !appData.settings || appData.settings.autoPlayVoice !== false;
+        if (soundEnabled && autoPlay) {
+          voiceAudio.play().catch(function () {});
+        }
+      }
+
+      function renderBackground(bgId, node) {
+        const bg = getBackgroundById(bgId || (currentSituation && currentSituation.defaultBackgroundId));
+        const creamFallback = "linear-gradient(180deg, #faf8f3 0%, #f1ede3 58%, #e8e3d7 100%)";
+        if (bg && bg.path && !isVideoPath(bg.path)) {
+          bgLayer.style.backgroundImage = 'url("' + resolveAssetUrl(bg.path).replace(/"/g, '\\"') + '")';
+        } else {
+          bgLayer.style.backgroundImage = creamFallback;
+        }
+
+        const nodeVideo = node && node.videoPath ? node.videoPath : "";
+        const bgVideoSrc = (bg && bg.path && isVideoPath(bg.path)) ? bg.path : "";
+        const targetRaw = nodeVideo || bgVideoSrc;
+
+        if (!targetRaw) {
+          stopBgVideo();
+          return;
+        }
+
+        const resolved = resolveAssetUrl(targetRaw);
+        const shouldLoop = nodeVideo ? (node.videoLoop === true) : true;
+        const shouldMute = nodeVideo ? (node.videoMuted === true || !soundEnabled) : true;
+
+        bgVideo.loop = shouldLoop;
+        bgVideo.muted = shouldMute;
+        bgVideo.defaultMuted = shouldMute;
+        bgVideo.classList.remove("hidden");
+        setBgmDucking(!!(nodeVideo && !shouldMute));
+
+        if (currentVideoPath !== resolved) {
+          currentVideoPath = resolved;
+          bgVideo.src = resolved;
+          bgVideo.currentTime = 0;
+        } else if (nodeVideo && !shouldLoop) {
+          bgVideo.currentTime = 0;
+        }
+
+        const playPromise = bgVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            bgVideo.muted = true;
+            setBgmDucking(false);
+            bgVideo.play().catch(function () {});
+          });
+        }
+      }
+
+      function renderCharacter(characterId, expression) {
+        const effectiveId = characterId || (currentSituation && currentSituation.defaultCharacterId);
+        const ch = getCharacterById(effectiveId);
+        if (!ch) {
+          stageArea.innerHTML = "";
+          speakerName.textContent = "ナビゲーター";
+          speakerRole.textContent = "";
+          return;
+        }
+
+        const accent = ch.accentColor || "#5b9bd5";
+        speakerBar.style.background = accent;
+        speakerName.textContent = ch.name || "";
+        speakerRole.textContent = ch.role ? "· " + ch.role : "";
+
+        const imgPath = (ch.expressions && expression && ch.expressions[expression]) || ch.defaultImage || "";
+        if (imgPath) {
+          stageArea.innerHTML = "";
+          const img = document.createElement("img");
+          img.className = "char-portrait";
+          img.src = resolveAssetUrl(imgPath);
+          img.alt = ch.name || "";
+          img.onerror = function () {
+            renderCharacterFallback(ch, expression, accent);
+          };
+          stageArea.appendChild(img);
+        } else {
+          renderCharacterFallback(ch, expression, accent);
+        }
+      }
+
+      function renderCharacterFallback(ch, expression, accent) {
+        stageArea.innerHTML =
+          '<div class="char-fallback" style="--char-accent:' + escapeHtml(accent) + '">' +
+            '<div class="char-fallback-initial">' + escapeHtml(ch.avatarText || (ch.name || "?").slice(0, 1)) + "</div>" +
+            '<div class="char-fallback-role">' + escapeHtml(ch.role || "") + "</div>" +
+            (expression ? '<div class="char-fallback-exp">' + escapeHtml(expression) + "</div>" : "") +
+          "</div>";
+      }
+
+      function stopTyping() {
+        if (typingTimer) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+        }
+        isTyping = false;
+      }
+
+      function startTypewriter(text) {
+        stopTyping();
+        fullText = String(text || "");
+        const speed = (appData.settings && Number(appData.settings.typewriterSpeedMs)) || 22;
+        if (speed <= 0) {
+          dialogueText.textContent = fullText;
+          return;
+        }
+        dialogueText.textContent = "";
+        isTyping = true;
+        let idx = 0;
+        typingTimer = setInterval(function () {
+          idx += 1;
+          dialogueText.textContent = fullText.slice(0, idx);
+          if (idx >= fullText.length) {
+            stopTyping();
+          }
+        }, speed);
+      }
+
+      function finishTypingImmediately() {
+        if (!isTyping) return false;
+        stopTyping();
+        dialogueText.textContent = fullText;
+        return true;
+      }
+
+      function stopCountdown() {
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+        countdownRunning = false;
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+      }
+
+      function renderEndingCard(node) {
+        stopCountdown();
+        const mins = Math.max(1, Number(node.timerMinutes) || 5);
+        countdownRemainingSec = mins * 60;
+
+        endingCard.style.display = "flex";
+        endingCard.classList.remove("hidden");
+        const recap = [];
+        if (sessionVars.placeLabel) recap.push("場所：" + sessionVars.placeLabel);
+        if (sessionVars.loadLabel) recap.push("状況：" + sessionVars.loadLabel);
+        if (Number(sessionVars.meterDone) === 1) recap.push("はじめのやる気：" + sessionVars.motivation + "%");
+        if (Number(sessionVars.stressDone) === 1) recap.push("しんどさ：" + sessionVars.stressPct + "%");
+        const closing = interpolateText(node.closingText || "タイマーを押したら、この画面は閉じていいよ。あとは手元だけ。");
+        endingCard.innerHTML =
+          (recap.length ? '<div class="ending-recap">' + recap.map(function (r) { return "<span>" + escapeHtml(r) + "</span>"; }).join("") + "</div>" : "") +
+          '<div>' +
+            '<div class="ending-label">RECOVERY ACTION</div>' +
+            '<div class="ending-title">' + escapeHtml(interpolateText(node.actionTitle || "本来の目的に戻る")) + "</div>" +
+            '<div class="ending-closing">' + escapeHtml(closing) + "</div>" +
+          "</div>" +
+          '<div class="timer-row">' +
+            '<div class="timer-display" id="timerDisplay">' + formatMMSS(countdownRemainingSec) + "</div>" +
+            '<div class="timer-actions">' +
+              '<button class="btn-primary" id="timerToggleBtn" type="button">開始</button>' +
+              '<button class="btn-secondary" id="timerResetBtn" type="button">戻す</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="ending-done" id="endingDoneBox" style="display:none;">' +
+            '<div class="ending-closing" id="endingDoneText"></div>' +
+            '<div class="ending-nav">' +
+              '<button class="btn-primary" id="endingAgainBtn" type="button">もう1区切り</button>' +
+              '<button class="btn-secondary" id="endingFinishBtn" type="button">ここで終わる</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="ending-nav">' +
+            '<button class="btn-secondary" id="restartSitBtn" type="button">最初から</button>' +
+            '<button class="btn-secondary" id="finishHomeBtn" type="button">トップへ戻る</button>' +
+          "</div>";
+
+        const timerDisplay = document.getElementById("timerDisplay");
+        const timerToggleBtn = document.getElementById("timerToggleBtn");
+        const timerResetBtn = document.getElementById("timerResetBtn");
+        const restartSitBtn = document.getElementById("restartSitBtn");
+        const finishHomeBtn = document.getElementById("finishHomeBtn");
+
+        timerToggleBtn.addEventListener("click", function () {
+          if (countdownRunning) {
+            stopCountdown();
+            timerToggleBtn.textContent = "再開";
+          } else {
+            if (countdownRemainingSec <= 0) {
+              countdownRemainingSec = mins * 60;
+            }
+            countdownRunning = true;
+            timerToggleBtn.textContent = "一時停止";
+            countdownInterval = setInterval(function () {
+              countdownRemainingSec -= 1;
+              timerDisplay.textContent = formatMMSS(countdownRemainingSec);
+              if (countdownRemainingSec <= 0) {
+                stopCountdown();
+                timerToggleBtn.textContent = "完了";
+                timerDisplay.textContent = "00:00";
+                showEndingDone();
+              }
+            }, 1000);
+          }
+        });
+
+        timerResetBtn.addEventListener("click", function () {
+          stopCountdown();
+          countdownRemainingSec = mins * 60;
+          timerDisplay.textContent = formatMMSS(countdownRemainingSec);
+          timerToggleBtn.textContent = "開始";
+        });
+
+        function showEndingDone() {
+          const box = document.getElementById("endingDoneBox");
+          const txt = document.getElementById("endingDoneText");
+          if (!box || !txt) return;
+          const lines = [
+            mins + "分おつかれ。手を動かした分は、ちゃんと前に進んでるよ。",
+            "時間だよ。止まらずに来れたね。続けるか、ここで区切るか決めよう。",
+            "おつかれ。ここで一回顔を上げよう。次の1区切りにするか、今日はここまでか。"
+          ];
+          txt.textContent = lines[Math.floor(Math.random() * lines.length)];
+          box.style.display = "flex";
+        }
+        document.getElementById("endingAgainBtn").addEventListener("click", function () {
+          document.getElementById("endingDoneBox").style.display = "none";
+          countdownRemainingSec = mins * 60;
+          timerDisplay.textContent = formatMMSS(countdownRemainingSec);
+          timerToggleBtn.textContent = "開始";
+          timerToggleBtn.click();
+        });
+        document.getElementById("endingFinishBtn").addEventListener("click", exitToHome);
+
+        restartSitBtn.addEventListener("click", function () {
+          if (currentSituation) startSituation(currentSituation.id);
+        });
+
+        finishHomeBtn.addEventListener("click", exitToHome);
+      }
+
+      function renderInputCard(node) {
+        interactiveCard.style.display = "flex";
+        interactiveCard.classList.remove("hidden");
+        const mode = node.inputMode || "slider";
+        const varName = (node.varName || "value").trim();
+        const confirmLabel = node.confirmLabel || "決定して進む";
+
+        if (mode === "time") {
+          const pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+          const base = new Date(Date.now() + clockOffsetMs);
+          const nowMin = base.getHours() * 60 + base.getMinutes();
+          const prefix = node.timePrefix || "";
+          const nextDay = prefix.indexOf("明日") >= 0;
+          const toHHMM = function (totalMin) {
+            const t = ((Math.round(totalMin / 5) * 5) % 1440 + 1440) % 1440;
+            return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
+          };
+          const chips = String(node.presets || "").split(/[,、\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (p) {
+            const rel = p.match(/^\+\s*(\d+)\s*(分|時間)$/);
+            if (rel) {
+              const m = Number(rel[1]) * (rel[2] === "時間" ? 60 : 1);
+              return { label: (rel[2] === "時間" ? rel[1] + "時間後" : rel[1] + "分後"), val: toHHMM(nowMin + m) };
+            }
+            const abs = p.match(/^(\d{1,2}):(\d{2})$/);
+            if (abs) {
+              const am = Number(abs[1]) * 60 + Number(abs[2]);
+              if (!nextDay && node.hidePast !== false && am <= nowMin && Number(abs[1]) >= 5) return null;
+              if (!nextDay && am > nowMin && am - nowMin > 720) return null;
+              return { label: Number(abs[1]) + "時" + (Number(abs[2]) ? abs[2] + "分" : ""), val: pad2(Number(abs[1])) + ":" + abs[2] };
+            }
+            return null;
+          }).filter(Boolean);
+          const defVal = chips.length ? chips[0].val : toHHMM(nowMin + 60);
+          interactiveCard.innerHTML =
+            '<div class="slider-val-row"><span style="font-size:12px;color:#6f6a61;font-weight:700;">' + escapeHtml(node.inputLabel || (prefix ? prefix + "の時刻" : "時刻を入れる")) + "</span></div>" +
+            '<input type="time" class="cr-text-input" id="crInputTime" step="300" value="' + defVal + '">' +
+            (chips.length ? '<div class="preset-chips">' + chips.map(function (c) {
+              return '<button class="preset-chip" type="button" data-val="' + c.val + '">' + escapeHtml(c.label) + "</button>";
+            }).join("") + "</div>" : "") +
+            '<button class="btn-primary" id="crInputConfirmBtn" type="button">' + escapeHtml(confirmLabel) + "</button>";
+          const tinp = document.getElementById("crInputTime");
+          interactiveCard.querySelectorAll(".preset-chip").forEach(function (chip) {
+            chip.addEventListener("click", function () { tinp.value = chip.dataset.val || tinp.value; });
+          });
+          document.getElementById("crInputConfirmBtn").addEventListener("click", function () {
+            recordResponseSpeed("input");
+            const mm = String(tinp.value || defVal).match(/^(\d{1,2}):(\d{2})/) || defVal.match(/^(\d{2}):(\d{2})/);
+            const h = Number(mm[1]); const mi = Number(mm[2]);
+            let diff = h * 60 + mi - nowMin;
+            if (nextDay || diff <= 0) diff += 1440;
+            sessionVars[varName] = prefix + h + "時" + (mi ? mi + "分" : "");
+            sessionVars[varName + "Hour"] = h;
+            sessionVars[varName + "Min"] = diff;
+            if (node.nextNodeId) goToNode(node.nextNodeId, true);
+            else exitToHome();
+          });
+        } else if (mode === "text") {
+          const presets = String(node.presets || "").split(/[,、\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+          const chipsHtml = presets.length
+            ? ('<div class="preset-chips">' + presets.map(function (p) {
+                return '<button class="preset-chip" type="button" data-val="' + escapeHtml(p) + '">' + escapeHtml(p) + "</button>";
+              }).join("") + "</div>")
+            : "";
+          interactiveCard.innerHTML =
+            '<input type="text" class="cr-text-input" id="crInputText" placeholder="' + escapeHtml(node.placeholder || "一言で入力...") + '">' +
+            chipsHtml +
+            '<button class="btn-primary" id="crInputConfirmBtn" type="button">' + escapeHtml(confirmLabel) + "</button>";
+          const inp = document.getElementById("crInputText");
+          interactiveCard.querySelectorAll(".preset-chip").forEach(function (chip) {
+            chip.addEventListener("click", function () {
+              inp.value = chip.dataset.val || "";
+            });
+          });
+          document.getElementById("crInputConfirmBtn").addEventListener("click", function () {
+            recordResponseSpeed("input");
+            const v = (inp.value || "").trim() || (node.defaultValue || "今の作業");
+            sessionVars[varName] = v;
+            if (varName === "reason") {
+              const mem = loadMemory(); mem.lastReason = v; saveMemory(mem);
+            }
+            if (node.nextNodeId) goToNode(node.nextNodeId, true);
+            else exitToHome();
+          });
+        } else {
+          const minV = Number.isFinite(Number(node.minValue)) ? Number(node.minValue) : 1;
+          const maxV = Number.isFinite(Number(node.maxValue)) ? Number(node.maxValue) : 10;
+          const defV = Number.isFinite(Number(node.defaultValue)) ? Number(node.defaultValue) : Math.round((minV + maxV) / 2);
+          const stepV = Number(node.step) > 0 ? Number(node.step) : 1;
+          const unit = node.unit || "";
+          interactiveCard.innerHTML =
+            '<div class="slider-val-row">' +
+              '<span style="font-size:12px;color:#6f6a61;font-weight:700;">' + escapeHtml(node.inputLabel || (minV + " 〜 " + maxV)) + "</span>" +
+              '<span class="slider-val-num" id="crSliderVal">' + defV + unit + "</span>" +
+            "</div>" +
+            '<input type="range" class="cr-range" id="crSliderInput" min="' + minV + '" max="' + maxV + '" step="' + stepV + '" value="' + defV + '">' +
+            '<button class="btn-primary" id="crInputConfirmBtn" type="button">' + escapeHtml(confirmLabel) + "</button>";
+          const slider = document.getElementById("crSliderInput");
+          const valEl = document.getElementById("crSliderVal");
+          slider.addEventListener("input", function () { valEl.textContent = slider.value + unit; });
+          document.getElementById("crInputConfirmBtn").addEventListener("click", function () {
+            recordResponseSpeed("input");
+            sessionVars[varName] = Number(slider.value);
+            if (node.nextNodeId) goToNode(node.nextNodeId, true);
+            else exitToHome();
+          });
+        }
+      }
+
+      function renderActionCard(node) {
+        stopCountdown();
+        let totalSec = Math.max(5, Number(node.timerSeconds) || 30);
+        if (node.timerSecondsVar && sessionVars[node.timerSecondsVar] !== undefined && Number(sessionVars[node.timerSecondsVar]) > 0) {
+          totalSec = Math.max(5, Math.round(Number(sessionVars[node.timerSecondsVar])));
+        } else if (node.timerUntilHour !== undefined && node.timerUntilHour !== null && node.timerUntilHour !== "") {
+          const targetHour = Number(node.timerUntilHour);
+          if (!isNaN(targetHour)) {
+            const now = new Date();
+            const hasSimHour = (simParams.hour !== null && !isNaN(simParams.hour));
+            const curHour = hasSimHour ? simParams.hour : now.getHours();
+            const curMin = hasSimHour ? 0 : now.getMinutes();
+            const curSec = curHour * 3600 + curMin * 60;
+            let targetSec = targetHour * 3600;
+            if (targetSec <= curSec) targetSec += 24 * 3600;
+            totalSec = Math.max(60, targetSec - curSec);
+          }
+        }
+        countdownRemainingSec = totalSec;
+        let elapsedSec = 0;
+        let timedOut = 0;
+
+        interactiveCard.style.display = "flex";
+        interactiveCard.classList.remove("hidden");
+        interactiveCard.innerHTML =
+          '<div>' +
+            '<div class="ending-label" style="color:#a67638;">MICRO ACTION</div>' +
+            '<div class="ending-title" style="font-size:15px;">' + escapeHtml(interpolateText(node.actionTitle || "まずは30秒だけ手を動かす")) + "</div>" +
+          "</div>" +
+          '<div class="timer-row">' +
+            '<div class="timer-display" id="actionTimerDisplay">' + formatMMSS(countdownRemainingSec) + "</div>" +
+            '<div class="timer-actions">' +
+              '<button class="btn-secondary" id="actionTimerBtn" type="button">▶ タイマー開始</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="action-branch-row">' +
+            '<button class="btn-primary" id="actionSuccessBtn" type="button">' + escapeHtml(node.successLabel || "✓ できた") + "</button>" +
+            '<button class="btn-secondary" id="actionRetryBtn" type="button">' + escapeHtml(node.retryLabel || "まだ動けない") + "</button>" +
+          "</div>";
+
+        const disp = document.getElementById("actionTimerDisplay");
+        const tBtn = document.getElementById("actionTimerBtn");
+        tBtn.addEventListener("click", function () {
+          if (countdownRunning) {
+            stopCountdown();
+            tBtn.textContent = "▶ 再開";
+          } else {
+            if (countdownRemainingSec <= 0) countdownRemainingSec = totalSec;
+            countdownRunning = true;
+            tBtn.textContent = "⏸ 停止";
+            countdownInterval = setInterval(function () {
+              countdownRemainingSec -= 1;
+              elapsedSec += 1;
+              disp.textContent = formatMMSS(countdownRemainingSec);
+              if (countdownRemainingSec <= 0) {
+                stopCountdown();
+                timedOut = 1;
+                tBtn.textContent = "✓ タイムアップ";
+                disp.textContent = "00:00";
+                playGentleChime();
+                vibrateLight(40);
+              }
+            }, 1000);
+          }
+        });
+
+        document.getElementById("actionSuccessBtn").addEventListener("click", function () {
+          stopCountdown();
+          recordResponseSpeed();
+          sessionVars.actionCompleted = 1;
+          sessionVars.actionElapsedSec = elapsedSec;
+          sessionVars.actionTimedOut = timedOut;
+          updatePreviewTelemetry();
+          if (node.successNodeId) goToNode(node.successNodeId, true);
+          else exitToHome();
+        });
+        document.getElementById("actionRetryBtn").addEventListener("click", function () {
+          stopCountdown();
+          recordResponseSpeed();
+          sessionVars.actionCompleted = 0;
+          sessionVars.actionElapsedSec = elapsedSec;
+          sessionVars.actionTimedOut = timedOut;
+          updatePreviewTelemetry();
+          if (node.retryNodeId) goToNode(node.retryNodeId, true);
+          else exitToHome();
+        });
+      }
+
+      function goToNode(nodeId, pushHistory, _hops) {
+        if (!currentSituation) return;
+        const hops = _hops || 0;
+        if (hops > 12) return;
+        let targetNodeId = nodeId;
+        if (typeof nodeId === "string" && nodeId.indexOf("/") !== -1) {
+          const slashIdx = nodeId.indexOf("/");
+          const targetSitId = nodeId.slice(0, slashIdx);
+          const nextId = nodeId.slice(slashIdx + 1);
+          const targetSit = (appData.situations || []).find(function (s) { return s.id === targetSitId; });
+          if (!targetSit) return;
+          const targetNode = (targetSit.nodes || []).find(function (n) { return n.id === nextId; });
+          if (!targetNode) return;
+          currentSituation = targetSit;
+          historyStack = [];
+          pushHistory = false;
+          situationBadge.textContent = (targetSit.icon ? targetSit.icon + " " : "") + targetSit.title;
+          targetNodeId = nextId;
+        }
+        const node = (currentSituation.nodes || []).find(function (n) { return n.id === targetNodeId; });
+        if (!node) return;
+
+        refreshClockVars();
+        if (node.effects) applyEffects(node.effects);
+
+        const ntype = node.type || "dialogue";
+        if (ntype === "condition") {
+          const nextId = resolveConditionNode(node);
+          if (nextId) {
+            goToNode(nextId, pushHistory, hops + 1);
+          } else {
+            exitToHome();
+          }
+          return;
+        }
+
+        if (pushHistory && currentNode) {
+          historyStack.push(currentNode.id);
+        }
+        sessionVars.stepCount = (sessionVars.stepCount || 0) + 1;
+        currentNode = node;
+        nodeShownAt = performance.now();
+        backBtn.disabled = historyStack.length === 0;
+        updatePreviewTelemetry();
+
+        renderBackground(node.backgroundId, node);
+        renderCharacter(node.characterId, node.expression);
+        if (node.bgmId) applyBgm(node.bgmId);
+        playVoice(node.voicePath || "");
+        startTypewriter(pickNodeText(node));
+
+        choicesWrap.innerHTML = "";
+        interactiveCard.innerHTML = "";
+        interactiveCard.style.display = "none";
+        interactiveCard.classList.add("hidden");
+        endingCard.style.display = "none";
+        endingCard.classList.add("hidden");
+        stopCountdown();
+
+        if (ntype === "choice") {
+          tapHint.textContent = "回答を選択してください";
+          const allChoices = node.choices || [];
+          const visibleChoices = allChoices.filter(function (ch) { return evalCondition(ch.showIf); });
+          const renderList = visibleChoices.length ? visibleChoices : allChoices;
+          renderList.forEach(function (ch) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.innerHTML = "<span>" + escapeHtml(interpolateText(ch.label)) + "</span><span>›</span>";
+            btn.addEventListener("click", function () {
+              recordResponseSpeed();
+              if (ch.effects) applyEffects(ch.effects);
+              goToNode(ch.nextNodeId, true);
+            });
+            choicesWrap.appendChild(btn);
+          });
+        } else if (ntype === "input") {
+          tapHint.textContent = "入力して次へ進んでください";
+          renderInputCard(node);
+        } else if (ntype === "action") {
+          tapHint.textContent = "やってみて結果を選んでください";
+          renderActionCard(node);
+        } else if (ntype === "ending") {
+          tapHint.textContent = "";
+          const mem = loadMemory();
+          mem.lastEnding = interpolateText(node.actionTitle || node.id);
+          saveMemory(mem);
+          renderEndingCard(node);
+        } else {
+          tapHint.textContent = node.nextNodeId ? "タップして次へ ▾" : "タップしてトップへ ▾";
+        }
+      }
+
+      dialogueBox.addEventListener("click", function (ev) {
+        if (ev.target && ev.target.closest("#voiceReplayBtn")) return;
+        if (finishTypingImmediately()) return;
+        if (!currentNode) return;
+        if ((currentNode.type || "dialogue") === "dialogue") {
+          recordResponseSpeed("dialogue");
+          if (currentNode.nextNodeId) {
+            goToNode(currentNode.nextNodeId, true);
+          } else {
+            exitToHome();
+          }
+        }
+      });
+
+      voiceReplayBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (currentNode && currentNode.voicePath) {
+          voiceAudio.currentTime = 0;
+          voiceAudio.play().catch(function () {});
+        } else if (currentNode && currentNode.videoPath && bgVideo) {
+          const shouldMute = (currentNode.videoMuted === true || !soundEnabled);
+          bgVideo.muted = shouldMute;
+          bgVideo.currentTime = 0;
+          setBgmDucking(!shouldMute);
+          bgVideo.play().catch(function () {});
+        }
+      });
+
+      homeSoundBtn.addEventListener("click", toggleSound);
+      bgmBtn.addEventListener("click", toggleSound);
+      homeBtn.addEventListener("click", exitToHome);
+      backBtn.addEventListener("click", function () {
+        if (historyStack.length === 0) return;
+        const prevId = historyStack.pop();
+        goToNode(prevId, false);
+      });
+
+      // Boot
+      if (!loadData()) {
+        showFatalError("データ（data/scenario_data.js）が読み込めませんでした。`python3 scripts/sync_data.py` を実行して再読み込みしてください。");
+        return;
+      }
+      renderHome();
+    })();
+  </script>
+</body>
+</html>

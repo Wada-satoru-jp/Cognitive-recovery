@@ -1,0 +1,7 @@
+# ローカル退避（scripts/backup.py の出力）。履歴は git が持つので管理対象外
+バックアップ/
+
+# macOS / Python
+.DS_Store
+__pycache__/
+*.pyc
