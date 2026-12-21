@@ -4,7 +4,7 @@
 window.COGNITIVE_RECOVERY_DATA = {
   "schemaVersion": "1.0.0",
   "appTitle": "Cognitive recovery",
-  "updatedAt": "2026-12-20T16:05:18.585932+00:00",
+  "updatedAt": "2026-12-21T06:22:14.659410+00:00",
   "settings": {
     "typewriterSpeedMs": 22,
     "defaultBgmVolume": 0.35,
@@ -3401,7 +3401,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "締切を過ぎてて、今日やるしかない",
-              "nextNodeId": "wa_over_open",
+              "nextNodeId": "wa_home_must_open",
               "effects": "reason = 休日に締切超過; load = overdue"
             },
             {
@@ -3733,7 +3733,8 @@ window.COGNITIVE_RECOVERY_DATA = {
           "choices": [
             {
               "label": "会社に戻って作業する",
-              "nextNodeId": "wa_out_return_action"
+              "nextNodeId": "wa_out_return_action",
+              "effects": "place = desk, placeLabel = 会社のデスク"
             },
             {
               "label": "現場で問題が出た・宿題をもらった",
@@ -6014,7 +6015,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "寝る時刻はもう過ぎてる。出せる分だけ送って寝る",
-              "nextNodeId": "wa_over_submit",
+              "nextNodeId": "wa_home_must_send",
               "effects": "nextCheckpoint = 今すぐ",
               "showIf": "hour >= 1 && hour < 5"
             }
@@ -7949,7 +7950,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "締切を過ぎてて、今日やるしかない",
-              "nextNodeId": "pl_over_open",
+              "nextNodeId": "pl_home_must_open",
               "effects": "reason = 休日に締切超過; load = overdue"
             },
             {
@@ -8281,7 +8282,8 @@ window.COGNITIVE_RECOVERY_DATA = {
           "choices": [
             {
               "label": "会社に戻って作業する",
-              "nextNodeId": "pl_out_return_action"
+              "nextNodeId": "pl_out_return_action",
+              "effects": "place = desk, placeLabel = 会社のデスク"
             },
             {
               "label": "現場で問題が出た・宿題をもらった",
@@ -9888,7 +9890,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "寝る時刻はもう過ぎてる。出せる分だけ送って寝る",
-              "nextNodeId": "pl_over_submit",
+              "nextNodeId": "pl_home_must_send",
               "effects": "nextCheckpoint = 今すぐ",
               "showIf": "hour >= 1 && hour < 5"
             }
@@ -11904,7 +11906,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "締切を過ぎてて、今日やるしかない",
-              "nextNodeId": "al_over_open",
+              "nextNodeId": "al_home_must_open",
               "effects": "reason = 休日に締切超過; load = overdue"
             },
             {
@@ -12236,7 +12238,8 @@ window.COGNITIVE_RECOVERY_DATA = {
           "choices": [
             {
               "label": "会社に戻って作業する",
-              "nextNodeId": "al_out_return_action"
+              "nextNodeId": "al_out_return_action",
+              "effects": "place = desk, placeLabel = 会社のデスク"
             },
             {
               "label": "現場で問題が出た・宿題をもらった",
@@ -13843,7 +13846,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "寝る時刻はもう過ぎてる。出せる分だけ送って寝る",
-              "nextNodeId": "al_over_submit",
+              "nextNodeId": "al_home_must_send",
               "effects": "nextCheckpoint = 今すぐ",
               "showIf": "hour >= 1 && hour < 5"
             }
@@ -15881,7 +15884,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "締切を過ぎてて、今日やるしかない",
-              "nextNodeId": "we_over_open",
+              "nextNodeId": "we_home_must_open",
               "effects": "reason = 休日に締切超過; load = overdue"
             },
             {
@@ -16213,7 +16216,8 @@ window.COGNITIVE_RECOVERY_DATA = {
           "choices": [
             {
               "label": "会社に戻って作業する",
-              "nextNodeId": "we_out_return_action"
+              "nextNodeId": "we_out_return_action",
+              "effects": "place = desk, placeLabel = 会社のデスク"
             },
             {
               "label": "現場で問題が出た・宿題をもらった",
@@ -17820,7 +17824,7 @@ window.COGNITIVE_RECOVERY_DATA = {
             },
             {
               "label": "寝る時刻はもう過ぎてる。出せる分だけ送って寝る",
-              "nextNodeId": "we_over_submit",
+              "nextNodeId": "we_home_must_send",
               "effects": "nextCheckpoint = 今すぐ",
               "showIf": "hour >= 1 && hour < 5"
             }
