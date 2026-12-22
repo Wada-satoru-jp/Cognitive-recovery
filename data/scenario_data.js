@@ -258,6 +258,72 @@ window.COGNITIVE_RECOVERY_DATA = {
       "label": "だらだら脱出の15分（続けて進まなかった回数）",
       "type": "number",
       "initialValue": "0"
+    },
+    {
+      "name": "breakMode",
+      "label": "離席の入口（focus/avoid/vent）",
+      "type": "text",
+      "initialValue": ""
+    },
+    {
+      "name": "breakPlace",
+      "label": "離席：行く場所",
+      "type": "text",
+      "initialValue": ""
+    },
+    {
+      "name": "breakDo",
+      "label": "離席：やること",
+      "type": "text",
+      "initialValue": "席を離れて休む"
+    },
+    {
+      "name": "breakRule",
+      "label": "離席：約束ごと",
+      "type": "text",
+      "initialValue": "スマホは時計だけ"
+    },
+    {
+      "name": "breakSec",
+      "label": "離席：戻るまでの秒数",
+      "type": "number",
+      "initialValue": "0"
+    },
+    {
+      "name": "breakQuestion",
+      "label": "離席：持って行く問い",
+      "type": "text",
+      "initialValue": ""
+    },
+    {
+      "name": "avoidThing",
+      "label": "避けているもの",
+      "type": "text",
+      "initialValue": ""
+    },
+    {
+      "name": "ventText",
+      "label": "吐き出した言葉（保存しない）",
+      "type": "text",
+      "initialValue": ""
+    },
+    {
+      "name": "stepSet",
+      "label": "戻ったあとの一手を決めた",
+      "type": "number",
+      "initialValue": "0"
+    },
+    {
+      "name": "extended",
+      "label": "離席を3分延長した",
+      "type": "number",
+      "initialValue": "0"
+    },
+    {
+      "name": "back",
+      "label": "離席から戻った",
+      "type": "number",
+      "initialValue": "0"
     }
   ],
   "situations": [
@@ -20724,6 +20790,2023 @@ window.COGNITIVE_RECOVERY_DATA = {
             }
           ],
           "fallbackNodeId": "dr_mini"
+        }
+      ]
+    },
+    {
+      "id": "office_break",
+      "title": "10分だけ離席",
+      "subtitle": "会社で席を離れて、10分以内に戻ってくる気分転換",
+      "description": "会社専用。集中できない／回避の気分転換／ストレスの愚痴の3つの入口から、過ごし方・戻る時刻・戻って最初の一手を決めて席を離れ、30秒アクションと25分集中へつなぐシナリオ。",
+      "icon": "☕",
+      "accentColor": "#3F8A93",
+      "defaultBgmId": "bgm_calm",
+      "startNodeId": "bk_entry",
+      "nodes": [
+        {
+          "id": "bk_entry",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "入口：離席中の開き直し・時間帯・回数チェック",
+          "rules": [
+            {
+              "when": "lastReason == 10分離席中 && minsSinceLastRun >= 0 && minsSinceLastRun <= 60",
+              "nextNodeId": "bk_resume",
+              "label": "離席中に開き直した"
+            },
+            {
+              "when": "hour >= 21 || hour < 5",
+              "nextNodeId": "bk_night",
+              "label": "21〜5時"
+            },
+            {
+              "when": "todayCount >= 4",
+              "nextNodeId": "bk_many",
+              "label": "今日4回目以降"
+            }
+          ],
+          "fallbackNodeId": "bk_ask"
+        },
+        {
+          "id": "bk_ask",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "会社で10分だけ席を離れて、戻ってこよう。今、どれが近い？",
+          "choices": [
+            {
+              "label": "集中できない？",
+              "nextNodeId": "bk_focus",
+              "effects": "breakMode = focus, place = desk, placeLabel = 会社, loadLabel = 離席：集中できない"
+            },
+            {
+              "label": "回避の気分転換？",
+              "nextNodeId": "bk_avoid",
+              "effects": "breakMode = avoid, place = desk, placeLabel = 会社, loadLabel = 離席：回避の気分転換"
+            },
+            {
+              "label": "ストレスの愚痴？",
+              "nextNodeId": "bk_vent",
+              "effects": "breakMode = vent, place = desk, placeLabel = 会社, loadLabel = 離席：ストレス"
+            },
+            {
+              "label": "今は会社にいない",
+              "nextNodeId": "bk_loc"
+            }
+          ]
+        },
+        {
+          "id": "bk_loc",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "ここは会社の中で使う10分なんだ。今どこにいる？",
+          "choices": [
+            {
+              "label": "家にいる",
+              "nextNodeId": "weak_execution/we_home_when",
+              "effects": "place = home, placeLabel = 家"
+            },
+            {
+              "label": "外にいる（現場・移動・店・車）",
+              "nextNodeId": "weak_execution/we_out_where",
+              "effects": "place = outside, placeLabel = 外"
+            },
+            {
+              "label": "やっぱり会社にいる",
+              "nextNodeId": "bk_ask",
+              "effects": "place = desk, placeLabel = 会社"
+            }
+          ]
+        },
+        {
+          "id": "bk_night",
+          "type": "choice",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_calm_forest",
+          "text": "もう{{hour}}時だぞ。10分休む前に聞く。今夜は帰れるのか？",
+          "choices": [
+            {
+              "label": "帰れる。片付けて出る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "place = desk, placeLabel = 会社, reason = 夜の離席から撤収"
+            },
+            {
+              "label": "今夜中に出さないとまずい",
+              "nextNodeId": "work_avoidance/wa_stay_gate_open",
+              "effects": "place = desk, placeLabel = 会社, load = stay, loadLabel = 今夜提出"
+            },
+            {
+              "label": "10分だけ頭を冷やしたい",
+              "nextNodeId": "bk_ask"
+            }
+          ]
+        },
+        {
+          "id": "bk_many",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "今日{{todayCount}}回目だね。何度も離れたくなるのは、休みが足りないか、仕事のどこかが詰まってる合図かも。",
+          "choices": [
+            {
+              "label": "疲れてる。もう一度だけ離れる",
+              "nextNodeId": "bk_ask"
+            },
+            {
+              "label": "仕事が詰まってる。そっちを見る",
+              "nextNodeId": "weak_execution/we_load_check",
+              "effects": "place = desk, placeLabel = 会社"
+            },
+            {
+              "label": "同じ仕事から逃げてる",
+              "nextNodeId": "bk_avoid",
+              "effects": "breakMode = avoid, place = desk, placeLabel = 会社, loadLabel = 離席：回避の気分転換"
+            }
+          ]
+        },
+        {
+          "id": "bk_resume",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "text": "おかえり。さっき席を離れたところだったね。今どこ？",
+          "choices": [
+            {
+              "label": "席に戻った",
+              "nextNodeId": "bk_ret_ok"
+            },
+            {
+              "label": "まだ席を離れてる",
+              "nextNodeId": "bk_ext"
+            },
+            {
+              "label": "それは終わった。新しく始める",
+              "nextNodeId": "bk_ask"
+            }
+          ],
+          "effects": "back = 1, place = desk, placeLabel = 会社, loadLabel = 離席からの復帰"
+        },
+        {
+          "id": "bk_focus",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_focus",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "集中が切れたのは、気合いの問題じゃないよ。何が邪魔してるかを見て、それに合う10分にしよう。"
+            },
+            {
+              "text": "画面を見つめ続けても、集中は戻ってこない。一回離れるほうが早いよ。"
+            },
+            {
+              "text": "{{hour}}時{{minute}}分。切れた集中を、10分で取りに行こう。"
+            },
+            {
+              "text": "集中できないまま座ってる30分より、離れて戻る10分のほうが進む。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "bk_focus_why"
+        },
+        {
+          "id": "bk_focus_why",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "何が集中の邪魔をしてる？",
+          "choices": [
+            {
+              "label": "眠い・頭がぼーっとする",
+              "nextNodeId": "bk_f_sleepy"
+            },
+            {
+              "label": "目・肩・腰がつらい",
+              "nextNodeId": "bk_f_body"
+            },
+            {
+              "label": "周りの声や音が気になる",
+              "nextNodeId": "bk_f_noise"
+            },
+            {
+              "label": "スマホや通知をつい見てしまう",
+              "nextNodeId": "bk_f_phone"
+            },
+            {
+              "label": "考えが回らない・同じ所で止まる",
+              "nextNodeId": "bk_f_stuck"
+            },
+            {
+              "label": "のどが渇いた・お腹がすいた",
+              "nextNodeId": "bk_f_empty"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_sleepy",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "眠いのは体の合図だね。目を覚ますなら、どっちがいい？",
+          "choices": [
+            {
+              "label": "洗面所で冷たい水。手と顔",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 洗面所, breakDo = 冷たい水で手と顔を洗う"
+            },
+            {
+              "label": "階段を1〜2階ぶん歩く",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 階段, breakDo = 階段をゆっくり1〜2階ぶん歩く"
+            },
+            {
+              "label": "明るい外の空気を吸う",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 建物の外, breakDo = 外の光を浴びて深く息をする"
+            },
+            {
+              "label": "自分で場所を選ぶ",
+              "nextNodeId": "bk_place"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_body",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "同じ姿勢が続いたんだね。画面から目を離して、体をほどこう。",
+          "choices": [
+            {
+              "label": "遠くを見ながら肩を回す",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 窓ぎわ, breakDo = 遠くを見ながら肩を10回まわす"
+            },
+            {
+              "label": "廊下を歩いて腰を伸ばす",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 廊下, breakDo = 廊下をゆっくり歩いて腰を伸ばす"
+            },
+            {
+              "label": "温かい飲み物を取りに行く",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 給湯室・自販機, breakDo = 温かい飲み物を取りに行く"
+            },
+            {
+              "label": "自分で場所を選ぶ",
+              "nextNodeId": "bk_place"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_noise",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "音から離れれば、頭は勝手に静かになるよ。どこなら静かかな。",
+          "choices": [
+            {
+              "label": "空いてる会議室・休憩スペース",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 静かな部屋, breakDo = 何も見ないで座る"
+            },
+            {
+              "label": "人の少ない階段・廊下",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 階段・廊下, breakDo = 人の少ない所をゆっくり歩く"
+            },
+            {
+              "label": "建物の外",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 建物の外, breakDo = 外で何も聞かずに立つ"
+            },
+            {
+              "label": "自分で場所を選ぶ",
+              "nextNodeId": "bk_place"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_phone",
+          "type": "choice",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "text": "なら離席中のスマホは敵だ。持って行くなら、時計としてだけ使え。",
+          "choices": [
+            {
+              "label": "画面を伏せて、ポケットから出さない",
+              "nextNodeId": "bk_place",
+              "effects": "breakRule = スマホは時計だけ"
+            },
+            {
+              "label": "通知を切ってから行く",
+              "nextNodeId": "bk_f_mute",
+              "effects": "breakRule = スマホは時計だけ"
+            },
+            {
+              "label": "スマホを机に置いて行く。壁の時計を見る",
+              "nextNodeId": "bk_place",
+              "effects": "breakRule = スマホは机の上"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_mute",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_alert_warm",
+          "text": "今ここで切れ。集中モードでも機内モードでもいい。",
+          "actionTitle": "20秒：通知を切る",
+          "timerSeconds": 20,
+          "successLabel": "✓ 切った",
+          "retryLabel": "切れない通知がある",
+          "successNodeId": "bk_place",
+          "retryNodeId": "bk_place"
+        },
+        {
+          "id": "bk_f_stuck",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "考えが回らないときは、問いを1つだけ持って歩くといい。答えは出なくていいよ。",
+          "choices": [
+            {
+              "label": "問いを1つ持って歩く",
+              "nextNodeId": "bk_f_question",
+              "effects": "breakPlace = 廊下・階段, breakDo = 問いを1つだけ持って歩く"
+            },
+            {
+              "label": "仕事のことは全部置いていく",
+              "nextNodeId": "bk_place"
+            },
+            {
+              "label": "人に聞けば早い気がする",
+              "nextNodeId": "bk_f_ask"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_question",
+          "type": "input",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "今止まってる所を、1行の問いにするなら？",
+          "inputMode": "text",
+          "varName": "breakQuestion",
+          "placeholder": "例：どっちの案を先に出す？",
+          "presets": "どれを先にやる？,何が決まれば進む？,誰に聞けば早い？",
+          "nextNodeId": "bk_len",
+          "confirmLabel": "この問いを持って行く",
+          "defaultValue": "何が決まれば進む？"
+        },
+        {
+          "id": "bk_f_ask",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_f_ask",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "なら10分は聞きに行く時間に使え。1人に1つだけ聞いて戻る。雑談は1分までだ。"
+            },
+            {
+              "text": "抱えて止まるより、聞いて5分で終わらせろ。相手の席まで歩くのも気分転換だ。"
+            }
+          ],
+          "nextNodeId": "bk_len",
+          "effects": "breakPlace = 相手の席, breakDo = 1人に1つだけ聞いて戻る, microStep = 聞いた答えを1行メモして手を付ける, stepSet = 1"
+        },
+        {
+          "id": "bk_f_empty",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "それは集中できなくて当たり前だよ。先に体に入れよう。",
+          "choices": [
+            {
+              "label": "水かお茶を飲む",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 給湯室・自販機, breakDo = 水かお茶を1杯飲む"
+            },
+            {
+              "label": "軽くつまむ",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 休憩スペース, breakDo = 軽くひと口だけ食べる"
+            },
+            {
+              "label": "ちゃんと食べてない。食事にする",
+              "nextNodeId": "bk_f_meal"
+            }
+          ]
+        },
+        {
+          "id": "bk_f_meal",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_f_meal",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それは10分の気分転換じゃなくて、食事の時間だよ。ちゃんと食べておいで。"
+            },
+            {
+              "text": "抜いたままだと、このあとずっと集中できない。先に食べよう。"
+            }
+          ],
+          "nextNodeId": "bk_meal_end",
+          "effects": "reason = 食事"
+        },
+        {
+          "id": "bk_meal_end",
+          "type": "ending",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "text": "食べ終わったら席に戻ろう。戻ったら、最初の1つだけ一緒に決めるよ。",
+          "actionTitle": "食事をとって、席に戻る",
+          "timerMinutes": 30,
+          "closingText": "食べるのも仕事のうち。戻ったら、またここを開いてね。"
+        },
+        {
+          "id": "bk_avoid",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_avoid",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "「回避」だって自分で気づいてるんだな。それなら逃げじゃない。戻る時刻を決めれば、ただの休憩だ。"
+            },
+            {
+              "text": "避けたくなる仕事はある。責めない。ただ、何から離れるのかだけ口にしてから行け。"
+            },
+            {
+              "text": "いいぞ、離れろ。ただし手ぶらで戻るな。戻って触る所を小さくしてから行く。"
+            },
+            {
+              "text": "名前のない不安は10分で大きくなる。名前をつけてから席を立て。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "bk_avoid_what"
+        },
+        {
+          "id": "bk_avoid_what",
+          "type": "input",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "今、避けてるものを一言で言うと？",
+          "inputMode": "text",
+          "varName": "avoidThing",
+          "placeholder": "例：あの返信",
+          "presets": "返信,電話,図面,見積り,報告,書類,片付かない全部",
+          "nextNodeId": "bk_avoid_why",
+          "confirmLabel": "これを避けてた",
+          "defaultValue": "あの仕事"
+        },
+        {
+          "id": "bk_avoid_why",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "「{{avoidThing}}」だね。何がいちばん嫌？",
+          "choices": [
+            {
+              "label": "大きすぎて、終わる気がしない",
+              "nextNodeId": "bk_a_big",
+              "effects": "microStep = 1か所だけ選んで5分だけ触る, stepSet = 1"
+            },
+            {
+              "label": "何から手をつけるか分からない",
+              "nextNodeId": "bk_a_vague",
+              "effects": "microStep = やることを3つだけ紙に書き出す, stepSet = 1"
+            },
+            {
+              "label": "相手の反応が怖い",
+              "nextNodeId": "bk_a_people",
+              "effects": "microStep = 送らない前提で下書きを1行書く, stepSet = 1"
+            },
+            {
+              "label": "遅れてて、触るのが怖い",
+              "nextNodeId": "bk_a_late",
+              "effects": "microStep = いつ出せるかを1行だけ書く, stepSet = 1"
+            },
+            {
+              "label": "ただ面倒・つまらない",
+              "nextNodeId": "bk_a_dull",
+              "effects": "microStep = ファイルを開いて一番簡単な所を1つ埋める, stepSet = 1"
+            },
+            {
+              "label": "失敗しそう・ちゃんとやれる気がしない",
+              "nextNodeId": "bk_a_perfect",
+              "effects": "microStep = 30点の雑な版を1か所だけ作る, stepSet = 1"
+            }
+          ]
+        },
+        {
+          "id": "bk_a_big",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_a_big",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "全部を見るから大きいんだよ。戻ったら1か所だけ、5分だけにしよう。"
+            },
+            {
+              "text": "「{{avoidThing}}」は今日ぜんぶ終わらせなくていい。1か所減ればいいよ。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_vague",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_a_vague",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "分からないのは、まだ頭の中にあるから。戻ったら3つだけ書き出そう。順番は書いてから決めればいい。"
+            },
+            {
+              "text": "手が止まるのは、やる気じゃなくて順番の問題だよ。3つ書けば最初が見える。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_people",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_a_people",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "怖いよね。戻ったら下書きを1行だけ。送るかどうかは、書いてから決めていいよ。"
+            },
+            {
+              "text": "相手の反応は、書く前がいちばん大きく見える。まず送らない前提で1行ね。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_late",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_a_late",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "遅れは消えない。でも「いつ出せるか」が書ければ、怖さは半分になる。戻ったらそこだけだ。"
+            },
+            {
+              "text": "怖いのは、遅れの大きさを見てないからだ。戻ったら1行、いつ出せるか書け。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_dull",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_a_dull",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "つまらない仕事は、つまらないまま早く終わらせるのが勝ちだ。戻ったら一番簡単な所からな。"
+            },
+            {
+              "text": "面白くなるのを待つな。一番簡単な所を1つ埋めれば、手は動き出す。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_perfect",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_a_perfect",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "ちゃんとやろうとしてるから重いんだね。戻ったら30点でいいよ。直すのは、あとの自分に任せよう。"
+            },
+            {
+              "text": "最初から上手くなくて大丈夫。雑な1か所があれば、直すだけで済むよ。"
+            }
+          ],
+          "nextNodeId": "bk_a_deal"
+        },
+        {
+          "id": "bk_a_deal",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "じゃあ約束。10分離れて、戻ったら『{{microStep}}』だけ。どうする？",
+          "choices": [
+            {
+              "label": "それで行く。離れる",
+              "nextNodeId": "bk_place"
+            },
+            {
+              "label": "離れる前に、今30秒だけ触る",
+              "nextNodeId": "bk_first",
+              "effects": "back = 1"
+            },
+            {
+              "label": "別の一手にする",
+              "nextNodeId": "bk_step"
+            }
+          ]
+        },
+        {
+          "id": "bk_vent",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_vent",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "うん、聞くよ。解決しなくていい。まず出しちゃおう。"
+            },
+            {
+              "text": "がまんしてたんだね。ここでは、いい人でいなくていいよ。"
+            },
+            {
+              "text": "腹が立つのは、ちゃんと向き合ってた証拠だよ。話して。"
+            },
+            {
+              "text": "アドバイスはしないよ。まず聞かせて。"
+            }
+          ],
+          "nextNodeId": "bk_vent_what"
+        },
+        {
+          "id": "bk_vent_what",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "何のこと？",
+          "choices": [
+            {
+              "label": "上司・先輩",
+              "nextNodeId": "bk_v_boss"
+            },
+            {
+              "label": "お客さん・業者",
+              "nextNodeId": "bk_v_client"
+            },
+            {
+              "label": "同僚・周りの人",
+              "nextNodeId": "bk_v_peer"
+            },
+            {
+              "label": "仕事の量・振られ方",
+              "nextNodeId": "bk_v_load"
+            },
+            {
+              "label": "自分に腹が立つ",
+              "nextNodeId": "bk_v_self"
+            },
+            {
+              "label": "うまく言えない。ただしんどい",
+              "nextNodeId": "bk_v_blur"
+            },
+            {
+              "label": "もう限界に近い",
+              "nextNodeId": "bk_v_limit"
+            }
+          ]
+        },
+        {
+          "id": "bk_v_boss",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_boss",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "立場が上の人だと、その場で言い返せないもんね。飲み込んだ分、ここで出していいよ。"
+            },
+            {
+              "text": "言われ方って残るよね。中身が正しくても、嫌なものは嫌でいい。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_v_client",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_v_client",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "間に挟まれる側が一番きつい。今は相手の都合を考えなくていい。全部出せ。"
+            },
+            {
+              "text": "無茶を言われて顔に出さなかったんだろ。それだけで十分やってる。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_v_peer",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_peer",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "毎日顔を合わせる相手だと、逃げ場がないよね。ここに置いていこう。"
+            },
+            {
+              "text": "小さいことの積み重ねって、いちばん疲れるよね。小さいまま話していいよ。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_v_load",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_v_load",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それは能力の問題じゃない。量の問題だ。まず文句を言え。"
+            },
+            {
+              "text": "断れなかったんじゃない。断れない振られ方をしたんだ。言いたいことを書け。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_v_self",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_self",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "自分に厳しい言葉、いっぱい言ってたんだね。友だちに言うつもりで、もう一回話してみて。"
+            },
+            {
+              "text": "うまくいかなかった日でも、ここまで来てる。まず、何が悔しかったのか聞かせて。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_v_blur",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_blur",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "言葉にならなくていいよ。「しんどい」の4文字だけでも十分。"
+            },
+            {
+              "text": "まとまってなくて大丈夫。思いついた順で、途中で終わってもいいよ。"
+            }
+          ],
+          "nextNodeId": "bk_vent_write"
+        },
+        {
+          "id": "bk_vent_write",
+          "type": "input",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "ここに吐き出して。この文字は保存しないし、誰にも送らないよ。",
+          "inputMode": "text",
+          "varName": "ventText",
+          "placeholder": "思ったまま。きれいに書かなくていい",
+          "presets": "ふざけるな,もう疲れた,なんで自分ばっかり,言葉にならない",
+          "nextNodeId": "bk_vent_heard",
+          "confirmLabel": "吐き出した",
+          "defaultValue": "言葉にならない"
+        },
+        {
+          "id": "bk_vent_heard",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_vent_heard",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "うん。それは嫌だったね。"
+            },
+            {
+              "text": "そっか。それを抱えたまま仕事してたんだ。"
+            },
+            {
+              "text": "聞いたよ。正しいかどうかは、今は決めなくていい。"
+            },
+            {
+              "text": "出してくれてありがとう。一人で飲み込まなくてよかった。"
+            }
+          ],
+          "nextNodeId": "bk_vent_more"
+        },
+        {
+          "id": "bk_vent_more",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、どんな感じ？",
+          "choices": [
+            {
+              "label": "まだ出し足りない",
+              "nextNodeId": "bk_vent_again"
+            },
+            {
+              "label": "少し出た。席を離れたい",
+              "nextNodeId": "bk_vent_hold"
+            },
+            {
+              "label": "書いたら余計に腹が立った",
+              "nextNodeId": "bk_vent_hot"
+            },
+            {
+              "label": "もう戻れそう",
+              "nextNodeId": "bk_vent_ready",
+              "effects": "back = 1"
+            }
+          ]
+        },
+        {
+          "id": "bk_vent_again",
+          "type": "input",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "いいよ、続けて。いちばん言いたかった一言は？",
+          "inputMode": "text",
+          "varName": "ventText",
+          "placeholder": "本人には言わないやつでいい",
+          "presets": "あれはおかしい,ちゃんと見てほしい,もう頼まないでほしい,言葉にならない",
+          "nextNodeId": "bk_vent_heard2",
+          "confirmLabel": "これも出した",
+          "defaultValue": "言葉にならない"
+        },
+        {
+          "id": "bk_vent_heard2",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_vent_heard2",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それが本音だったんだね。言えてよかった。"
+            },
+            {
+              "text": "うん、ちゃんと届いたよ。ここからは体のほうを楽にしよう。"
+            }
+          ],
+          "nextNodeId": "bk_vent_hold"
+        },
+        {
+          "id": "bk_vent_hot",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_vent_hot",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "怒りは体に残る。頭で片付けるな、足を使え。階段だ。"
+            },
+            {
+              "text": "今は考えるほど燃える。先に体を動かして、熱を逃がすぞ。"
+            }
+          ],
+          "nextNodeId": "bk_vent_hold",
+          "effects": "breakPlace = 階段・廊下, breakDo = 早足で歩いて熱を逃がす"
+        },
+        {
+          "id": "bk_vent_hold",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_calm_forest",
+          "text": "席を離れる前に、1つだけ決めておこう。戻るまでの間、やらないことは？",
+          "choices": [
+            {
+              "label": "腹が立ったまま返信しない",
+              "nextNodeId": "bk_vent_place",
+              "effects": "breakRule = 返信は戻ってから"
+            },
+            {
+              "label": "本人の所に言いに行かない",
+              "nextNodeId": "bk_vent_place",
+              "effects": "breakRule = 本人の所には行かない"
+            },
+            {
+              "label": "その話を頭の中で繰り返さない",
+              "nextNodeId": "bk_vent_place",
+              "effects": "breakRule = 思い出したら足の裏を感じる"
+            },
+            {
+              "label": "特にない",
+              "nextNodeId": "bk_vent_place"
+            }
+          ]
+        },
+        {
+          "id": "bk_vent_place",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "愚痴：場所が決まっていれば時間へ",
+          "rules": [
+            {
+              "when": "breakDo ~= 早足",
+              "nextNodeId": "bk_len",
+              "label": "体で熱を逃がす"
+            }
+          ],
+          "fallbackNodeId": "bk_v_where"
+        },
+        {
+          "id": "bk_v_where",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "どこなら少し息ができそう？",
+          "choices": [
+            {
+              "label": "建物の外で風に当たる",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 建物の外, breakDo = 外の風に当たって長く息を吐く"
+            },
+            {
+              "label": "静かな部屋で一人になる",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 静かな部屋, breakDo = 一人で座って肩の力を抜く"
+            },
+            {
+              "label": "信頼できる人と少し話す",
+              "nextNodeId": "bk_v_talk"
+            },
+            {
+              "label": "自分で場所を選ぶ",
+              "nextNodeId": "bk_place"
+            }
+          ]
+        },
+        {
+          "id": "bk_v_talk",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_talk",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "いいね。最初に「5分だけ聞いて。答えはいらない」って言っておくと、お互い楽だよ。"
+            },
+            {
+              "text": "話せる人がいるのは強みだよ。周りに聞こえない所を選んでね。"
+            }
+          ],
+          "nextNodeId": "bk_len",
+          "effects": "breakPlace = 人に聞こえない所, breakDo = 信頼できる人に5分だけ聞いてもらう"
+        },
+        {
+          "id": "bk_vent_ready",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_vent_ready",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "出しただけで軽くなることもあるよね。じゃあ、最初の一手だけ決めよう。"
+            },
+            {
+              "text": "席を立たずに済んだね。それも立派な気分転換だよ。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_v_limit",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "教えてくれてありがとう。今は仕事より、あなたのほうが大事。いちばん近いのはどれ？",
+          "choices": [
+            {
+              "label": "涙が出そう・動悸がする",
+              "nextNodeId": "bk_v_breath"
+            },
+            {
+              "label": "ずっとこの状態が続いてる",
+              "nextNodeId": "bk_v_long"
+            },
+            {
+              "label": "今日はもう帰りたい",
+              "nextNodeId": "bk_v_leave"
+            },
+            {
+              "label": "消えてしまいたいと思うことがある",
+              "nextNodeId": "bk_v_crisis"
+            },
+            {
+              "label": "吐き出したら、少し休めそう",
+              "nextNodeId": "bk_vent_write"
+            }
+          ]
+        },
+        {
+          "id": "bk_v_breath",
+          "type": "action",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "人目のない所に移ろう。トイレの個室でいいよ。着いたら、吸うより長く吐くのをくり返そう。",
+          "actionTitle": "3分：人目のない所で、長く息を吐く",
+          "timerSeconds": 180,
+          "successLabel": "✓ 少し落ち着いた",
+          "retryLabel": "まだつらい",
+          "successNodeId": "bk_v_after",
+          "retryNodeId": "bk_v_leave"
+        },
+        {
+          "id": "bk_v_after",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "よくしのいだね。このあと、どうしよう。",
+          "choices": [
+            {
+              "label": "もう少し休んでから戻る",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 静かな部屋, breakDo = 何もしないで座る"
+            },
+            {
+              "label": "今日は早めに帰りたい",
+              "nextNodeId": "bk_v_leave"
+            },
+            {
+              "label": "吐き出したい",
+              "nextNodeId": "bk_vent_write"
+            }
+          ]
+        },
+        {
+          "id": "bk_v_long",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_long",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それは気分転換だけで抱える重さじゃないよ。眠れない日や食べられない日が続いてたら、病院や会社の相談窓口に話してほしい。"
+            },
+            {
+              "text": "長く続いてるなら、あなたが弱いんじゃなくて、荷物が重すぎるんだよ。病院や会社の相談窓口を頼っていい。"
+            }
+          ],
+          "nextNodeId": "bk_v_long_end"
+        },
+        {
+          "id": "bk_v_long_end",
+          "type": "ending",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今日は1つだけ。相談できる所を1つ調べて、メモしておこう。電話は明日でもいいよ。",
+          "actionTitle": "相談できる所を1つ調べてメモする",
+          "timerMinutes": 10,
+          "closingText": "一人で何とかしなくていい。頼る先を1つ持っておこう。"
+        },
+        {
+          "id": "bk_v_leave",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_leave",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "帰る判断も、ちゃんとした判断だよ。理由は「体調が悪い」だけで十分。"
+            },
+            {
+              "text": "無理して座っていても進まない日はある。伝える言葉は短くていいよ。"
+            }
+          ],
+          "nextNodeId": "bk_v_leave_end"
+        },
+        {
+          "id": "bk_v_leave_end",
+          "type": "ending",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "上司に「体調が悪いので今日は早めに上がります」と一言。急ぎの件だけ、1行で引き継ごう。",
+          "actionTitle": "早めに帰ると一言伝える",
+          "timerMinutes": 10,
+          "closingText": "今日はここまでで大丈夫。続きは、休んだあとの自分に任せよう。"
+        },
+        {
+          "id": "bk_v_crisis",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_v_crisis",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "話してくれてありがとう。それは、一人で抱えないでほしいことだよ。10分の気分転換より先に、人の声につながろう。"
+            }
+          ],
+          "nextNodeId": "bk_v_crisis_end"
+        },
+        {
+          "id": "bk_v_crisis_end",
+          "type": "ending",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、信頼できる人のそばに行くか、電話をかけよう。よりそいホットラインは 0120-279-338（24時間・無料）。今すぐ危ないと感じたら119番へ。",
+          "actionTitle": "一人にならず、人の声につながる",
+          "timerMinutes": 10,
+          "closingText": "仕事は後でいい。今は、誰かと一緒にいてね。"
+        },
+        {
+          "id": "bk_place",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "会社の中で、どこに行く？",
+          "choices": [
+            {
+              "label": "給湯室・自販機で飲み物",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 給湯室・自販機, breakDo = 飲み物を1杯だけ飲む"
+            },
+            {
+              "label": "階段・廊下を歩く",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 階段・廊下, breakDo = ゆっくり歩く"
+            },
+            {
+              "label": "建物の外の空気を吸う",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 建物の外, breakDo = 外の空気を吸って遠くを見る"
+            },
+            {
+              "label": "洗面所で手と顔を洗う",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 洗面所, breakDo = 冷たい水で手と顔を洗う"
+            },
+            {
+              "label": "空いてる部屋で座る",
+              "nextNodeId": "bk_len",
+              "effects": "breakPlace = 静かな部屋, breakDo = 何も見ないで座る"
+            },
+            {
+              "label": "喫煙所で1本",
+              "nextNodeId": "bk_smoke",
+              "effects": "breakPlace = 喫煙所, breakDo = 1本だけ吸う"
+            },
+            {
+              "label": "席を離れられない",
+              "nextNodeId": "bk_seat"
+            }
+          ]
+        },
+        {
+          "id": "bk_smoke",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_smoke",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "1本だけだ。火を消したら、そのまま席に向かえ。2本目の話は聞かない。"
+            },
+            {
+              "text": "喫煙所で人につかまるなよ。1本吸ったら「戻ります」で切り上げろ。"
+            }
+          ],
+          "nextNodeId": "bk_len"
+        },
+        {
+          "id": "bk_seat",
+          "type": "action",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "席のままでもできるよ。画面から目を外して、遠くを見て、肩をストンと落とそう。",
+          "actionTitle": "2分：画面を見ないで肩を落とす",
+          "timerSeconds": 120,
+          "successLabel": "✓ できた",
+          "retryLabel": "まだ切り替わらない",
+          "successNodeId": "bk_ret_ok",
+          "retryNodeId": "bk_noreturn",
+          "effects": "back = 1"
+        },
+        {
+          "id": "bk_len",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "{{breakPlace}}だね。何分で戻る？",
+          "choices": [
+            {
+              "label": "5分",
+              "nextNodeId": "bk_step_route",
+              "effects": "breakSec = 300"
+            },
+            {
+              "label": "8分",
+              "nextNodeId": "bk_step_route",
+              "effects": "breakSec = 480"
+            },
+            {
+              "label": "10分",
+              "nextNodeId": "bk_step_route",
+              "effects": "breakSec = 600"
+            }
+          ],
+          "effects": "back = 0"
+        },
+        {
+          "id": "bk_step_route",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "一手が決まっていれば離席へ",
+          "rules": [
+            {
+              "when": "stepSet == 1",
+              "nextNodeId": "bk_go",
+              "label": "一手は決定済み"
+            }
+          ],
+          "fallbackNodeId": "bk_step"
+        },
+        {
+          "id": "bk_step",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "戻ったら、最初に何をする？ 小さいほどいいよ。",
+          "choices": [
+            {
+              "label": "さっきの続きを1か所だけ",
+              "nextNodeId": "bk_step_done",
+              "effects": "microStep = さっきの続きを1か所だけ進める"
+            },
+            {
+              "label": "メールを1通だけ返す",
+              "nextNodeId": "bk_step_done",
+              "effects": "microStep = メールを1通だけ返す"
+            },
+            {
+              "label": "図面の線を1本だけ引く",
+              "nextNodeId": "bk_step_done",
+              "effects": "microStep = 図面の線を1本だけ引く"
+            },
+            {
+              "label": "電話を1本だけかける",
+              "nextNodeId": "bk_step_done",
+              "effects": "microStep = 電話を1本だけかける"
+            },
+            {
+              "label": "今日やることを3つ書く",
+              "nextNodeId": "bk_step_done",
+              "effects": "microStep = 今日やることを3つ書く"
+            },
+            {
+              "label": "自分で書く",
+              "nextNodeId": "bk_step_own"
+            }
+          ]
+        },
+        {
+          "id": "bk_step_own",
+          "type": "input",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "30秒で始められる大きさで書いてみて。",
+          "inputMode": "text",
+          "varName": "microStep",
+          "placeholder": "例：見積りのファイルを開く",
+          "presets": "ファイルを開く,1行だけ書く,資料を1枚だけ出す",
+          "nextNodeId": "bk_step_done",
+          "confirmLabel": "これにする",
+          "defaultValue": "対象ファイルを開く"
+        },
+        {
+          "id": "bk_step_done",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "一手が決まった：戻ったあとなら着手、まだなら離席へ",
+          "rules": [
+            {
+              "when": "back == 1",
+              "nextNodeId": "bk_first",
+              "label": "席に戻っている"
+            },
+            {
+              "when": "breakSec > 0",
+              "nextNodeId": "bk_go",
+              "label": "時間まで決まっている"
+            }
+          ],
+          "fallbackNodeId": "bk_place",
+          "effects": "stepSet = 1"
+        },
+        {
+          "id": "bk_go",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_go",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "{{timerEndTime}}には席だ。{{breakDo}}。それだけやって戻ってこい。"
+            },
+            {
+              "text": "行ってこい。戻るのは{{timerEndTime}}。やるのは「{{breakDo}}」だけだ。"
+            },
+            {
+              "text": "{{timerEndTime}}まで仕事は忘れていい。その代わり、時刻だけは守れ。"
+            },
+            {
+              "text": "開始を押して席を立て。{{timerEndTime}}に戻ったら『{{microStep}}』からだ。"
+            }
+          ],
+          "actionTitle": "{{breakDo}}（{{breakRule}}）→ 戻ったら：{{microStep}}",
+          "timerSeconds": 600,
+          "successLabel": "✓ 席に戻った",
+          "retryLabel": "戻れない",
+          "successNodeId": "bk_ret_check",
+          "retryNodeId": "bk_noreturn",
+          "timerSecondsVar": "breakSec",
+          "effects": "reason = 10分離席中"
+        },
+        {
+          "id": "bk_ext",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "text": "じゃあ、あと3分だけ。{{timerEndTime}}には席にいよう。今いる場所から、もう歩き始めていいよ。",
+          "actionTitle": "あと3分：席に向かう",
+          "timerSeconds": 180,
+          "successLabel": "✓ 席に戻った",
+          "retryLabel": "戻れない",
+          "successNodeId": "bk_ret_check",
+          "retryNodeId": "bk_noreturn",
+          "effects": "extended = 1, reason = 10分離席中"
+        },
+        {
+          "id": "bk_noreturn",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "戻りづらいんだね。何が引っかかってる？",
+          "choices": [
+            {
+              "label": "あと3分だけほしい",
+              "nextNodeId": "bk_ext",
+              "showIf": "extended != 1"
+            },
+            {
+              "label": "戻ってからの仕事が重い",
+              "nextNodeId": "bk_n_heavy"
+            },
+            {
+              "label": "まだ気持ちがおさまらない",
+              "nextNodeId": "bk_n_feel"
+            },
+            {
+              "label": "話しかけられた・用事を頼まれた",
+              "nextNodeId": "bk_n_caught"
+            },
+            {
+              "label": "体調が悪い",
+              "nextNodeId": "bk_n_sick"
+            }
+          ],
+          "effects": "back = 1"
+        },
+        {
+          "id": "bk_n_heavy",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_n_heavy",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "仕事をしに戻るな。席に座りに戻れ。座るだけなら軽いだろ。"
+            },
+            {
+              "text": "やる気は席のほうに置いてある。先に体だけ運べ。"
+            }
+          ],
+          "nextNodeId": "bk_n_sit"
+        },
+        {
+          "id": "bk_n_feel",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_n_feel",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "おさまらないまま戻っていいよ。気持ちを連れたまま、席に座るだけでいい。"
+            },
+            {
+              "text": "すっきりしなくても大丈夫。今日は、だれにも返信しなくていい仕事から触ろう。"
+            }
+          ],
+          "nextNodeId": "bk_n_sit"
+        },
+        {
+          "id": "bk_n_caught",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_n_caught",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "「今急ぎが1つあるので、後で伺います」で大丈夫。頼まれたことは1行メモして戻ろう。"
+            },
+            {
+              "text": "引き受けた分だけメモして、今は席に戻ろう。後で時間を決めればいいよ。"
+            }
+          ],
+          "nextNodeId": "bk_n_sit"
+        },
+        {
+          "id": "bk_n_sit",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "席に戻って座るところまで。仕事はまだ始めなくていいよ。",
+          "actionTitle": "2分：席に戻って座る",
+          "timerSeconds": 120,
+          "successLabel": "✓ 座った",
+          "retryLabel": "それでも戻れない",
+          "successNodeId": "bk_ret_ok",
+          "retryNodeId": "bk_n_stuck"
+        },
+        {
+          "id": "bk_n_stuck",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "戻れないくらい、消耗してるんだと思う。どうしようか。",
+          "choices": [
+            {
+              "label": "仕事の状況から一緒に見直す",
+              "nextNodeId": "weak_execution/we_load_check"
+            },
+            {
+              "label": "吐き出したいことがある",
+              "nextNodeId": "bk_vent_write"
+            },
+            {
+              "label": "今日は早めに上がりたい",
+              "nextNodeId": "bk_v_leave"
+            },
+            {
+              "label": "とりあえず席には行く",
+              "nextNodeId": "bk_ret_ok"
+            }
+          ]
+        },
+        {
+          "id": "bk_n_sick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "それは早く言ってよかったよ。どのくらいつらい？",
+          "choices": [
+            {
+              "label": "座っていれば大丈夫そう",
+              "nextNodeId": "bk_n_sit"
+            },
+            {
+              "label": "熱・吐き気・めまいがある",
+              "nextNodeId": "bk_v_leave"
+            }
+          ]
+        },
+        {
+          "id": "bk_ret_check",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "戻り：かかった時間のチェック",
+          "rules": [
+            {
+              "when": "actionAwayMin >= 13",
+              "nextNodeId": "bk_late",
+              "label": "13分以上たっている"
+            }
+          ],
+          "fallbackNodeId": "bk_ret_ok",
+          "effects": "back = 1"
+        },
+        {
+          "id": "bk_ret_ok",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "戻り：入口ごとの声かけ",
+          "rules": [
+            {
+              "when": "breakMode == vent",
+              "nextNodeId": "bk_r_vent",
+              "label": "愚痴から"
+            },
+            {
+              "when": "breakMode == avoid",
+              "nextNodeId": "bk_r_avoid",
+              "label": "回避から"
+            }
+          ],
+          "fallbackNodeId": "bk_r_focus",
+          "effects": "back = 1, reason = 10分離席から戻った"
+        },
+        {
+          "id": "bk_late",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_late",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "{{actionAwayMin}}分たってるぞ。だが戻ってきた。そこは勝ちだ。"
+            },
+            {
+              "text": "ちょっと長かったな。責めない。原因だけ聞く。"
+            },
+            {
+              "text": "10分のつもりが{{actionAwayMin}}分だ。気づいた今が、いちばん早い戻り時だ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "bk_late_why",
+          "effects": "back = 1, reason = 10分離席から戻った"
+        },
+        {
+          "id": "bk_late_why",
+          "type": "choice",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_alert_warm",
+          "text": "何で延びた？",
+          "choices": [
+            {
+              "label": "スマホを見てた",
+              "nextNodeId": "bk_l_phone"
+            },
+            {
+              "label": "話しかけられた・用事が入った",
+              "nextNodeId": "bk_l_talk"
+            },
+            {
+              "label": "戻りたくなかった",
+              "nextNodeId": "bk_l_avoid"
+            },
+            {
+              "label": "時間を見てなかった",
+              "nextNodeId": "bk_l_clock"
+            }
+          ]
+        },
+        {
+          "id": "bk_l_phone",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "break_l_phone",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "スマホは休憩じゃない。次は机に置いて行け。今は伏せて、手元に戻るぞ。"
+            },
+            {
+              "text": "画面から画面に逃げても、頭は休まらない。次の離席はスマホなしだ。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_l_talk",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_l_talk",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それは仕方ないね。頼まれたことがあれば1行だけメモして、自分の仕事に戻ろう。"
+            },
+            {
+              "text": "人と話すのも気分転換になるよ。ここからは自分の時間にしよう。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_l_avoid",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "break_l_avoid",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それでも戻ってきたんだね。えらいよ。最初の一手は、もっと小さくしていいからね。"
+            },
+            {
+              "text": "戻りたくない日もあるよ。今日は30秒だけできれば合格にしよう。"
+            }
+          ],
+          "nextNodeId": "bk_step"
+        },
+        {
+          "id": "bk_l_clock",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_l_clock",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "次は、席を立つ前に壁の時計を1回見ておこう。それだけで変わるよ。"
+            },
+            {
+              "text": "時間を忘れるくらい疲れてたのかもね。ここから取り返そう。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_r_focus",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_r_focus",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "おかえり。戻ってこられたね。集中は、始めてから戻ってくるよ。"
+            },
+            {
+              "text": "おかえり。頭が静かなうちに、1つだけ触ろう。"
+            },
+            {
+              "text": "ちゃんと戻ってきた。この10分は、さぼりじゃなくて手入れだよ。"
+            }
+          ],
+          "nextNodeId": "bk_feel"
+        },
+        {
+          "id": "bk_r_avoid",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_r_avoid",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "戻ったな。逃げた奴は戻ってこない。お前は休憩しただけだ。"
+            },
+            {
+              "text": "よし、約束どおりだ。あとは決めた一手だけでいい。"
+            },
+            {
+              "text": "おかえり。避けてたやつの、いちばん端っこだけ触るぞ。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_r_vent",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_r_vent",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "おかえり。全部すっきりしてなくていいよ。戻ってこられただけで十分。"
+            },
+            {
+              "text": "おかえり。さっきの気持ちは、ここに置いたままでいいからね。"
+            },
+            {
+              "text": "よく戻ってきたね。だれかに返信する仕事は、もう少し後にしよう。"
+            }
+          ],
+          "nextNodeId": "bk_feel"
+        },
+        {
+          "id": "bk_feel",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "席を立つ前と比べて、どう？",
+          "choices": [
+            {
+              "label": "少し軽くなった",
+              "nextNodeId": "bk_first_route"
+            },
+            {
+              "label": "あまり変わらない",
+              "nextNodeId": "bk_same"
+            },
+            {
+              "label": "かえって重くなった",
+              "nextNodeId": "bk_worse"
+            }
+          ]
+        },
+        {
+          "id": "bk_same",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_same",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "変わらなくても大丈夫。気分より先に、手を動かしてみよう。"
+            },
+            {
+              "text": "気分は後からついてくるよ。30秒だけ試そう。"
+            }
+          ],
+          "nextNodeId": "bk_first_route"
+        },
+        {
+          "id": "bk_worse",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "そっか。気分転換じゃ足りない何かがありそうだね。",
+          "choices": [
+            {
+              "label": "仕事が詰まってる",
+              "nextNodeId": "weak_execution/we_load_check"
+            },
+            {
+              "label": "気持ちを吐き出したい",
+              "nextNodeId": "bk_vent_write"
+            },
+            {
+              "label": "体調が悪い",
+              "nextNodeId": "bk_n_sick"
+            },
+            {
+              "label": "とりあえず30秒だけやってみる",
+              "nextNodeId": "bk_first_route"
+            }
+          ]
+        },
+        {
+          "id": "bk_first_route",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "着手：一手が決まっていなければ聞く",
+          "rules": [
+            {
+              "when": "stepSet == 1",
+              "nextNodeId": "bk_first",
+              "label": "一手は決定済み"
+            }
+          ],
+          "fallbackNodeId": "bk_step"
+        },
+        {
+          "id": "bk_first",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "break_first",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "まず30秒。『{{microStep}}』。それ以外は見るな。"
+            },
+            {
+              "text": "座ったら考えるな。『{{microStep}}』、30秒だけだ。"
+            }
+          ],
+          "actionTitle": "30秒だけ：{{microStep}}",
+          "timerSeconds": 30,
+          "successLabel": "✓ できた・触れた",
+          "retryLabel": "まだ動けない",
+          "successNodeId": "bk_good",
+          "retryNodeId": "bk_ng"
+        },
+        {
+          "id": "bk_good",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "break_good",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "動いたね。離れて、戻って、始められた。完璧な流れだよ。"
+            },
+            {
+              "text": "ほら、もう始まってる。この勢いで25分だけ行こう。"
+            },
+            {
+              "text": "戻る力がついてきたね。続けよう。"
+            }
+          ],
+          "nextNodeId": "bk_end"
+        },
+        {
+          "id": "bk_end",
+          "type": "ending",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "ここから25分、この1つだけ。鳴ったら、また顔を上げよう。",
+          "actionTitle": "25分集中：{{microStep}}",
+          "timerMinutes": 25,
+          "closingText": "離れて戻れたら、もう立て直せてる。あとは手元だけ見ていよう。"
+        },
+        {
+          "id": "bk_ng",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "大丈夫。もう1段だけ小さくしよう。",
+          "choices": [
+            {
+              "label": "開いて眺めるだけにする",
+              "nextNodeId": "bk_mini"
+            },
+            {
+              "label": "別の一手に変える",
+              "nextNodeId": "bk_step"
+            },
+            {
+              "label": "仕事の状況から見直す",
+              "nextNodeId": "weak_execution/we_load_check"
+            },
+            {
+              "label": "今日はもう限界",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 離席しても動けない",
+              "showIf": "hour >= 18 || hour < 5"
+            }
+          ]
+        },
+        {
+          "id": "bk_mini",
+          "type": "action",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "読まなくていいよ。開いて、10秒眺めるだけ。",
+          "actionTitle": "10秒：開いて眺める",
+          "timerSeconds": 10,
+          "successLabel": "✓ 眺めた",
+          "retryLabel": "それも無理",
+          "successNodeId": "bk_mini_end",
+          "retryNodeId": "bk_n_stuck"
+        },
+        {
+          "id": "bk_mini_end",
+          "type": "ending",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "開けたなら、もう始まってるよ。5分だけ、このまま触ってみよう。",
+          "actionTitle": "5分だけ：開いたものを触る",
+          "timerMinutes": 5,
+          "closingText": "5分で止めてもいいし、続けてもいい。もうゼロじゃないよ。"
         }
       ]
     }

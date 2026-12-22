@@ -176,7 +176,7 @@ class Engine:
             "hesitationCount": profile.get("hesitation", 0), "rushCount": profile.get("rush", 0),
             "tapPace": profile.get("pace", "normal"), "meterResponseSec": profile.get("meter", 4),
             "microStep": "対象ファイルを開く", "fatigue": 0, "stress": 0, "ambiguity": 0,
-            "stepCount": 0, "actionCompleted": 0, "actionElapsedSec": 0, "actionTimedOut": 0,
+            "stepCount": 0, "actionCompleted": 0, "actionElapsedSec": 0, "actionTimedOut": 0, "actionAwayMin": 0,
         }
         for cv in self.data.get("variables") or []:
             if cv.get("name") and cv["name"] not in v:
@@ -223,7 +223,14 @@ class Engine:
                     out.extend(self.resolve(sid, t, vars_, nid, hops + 1))
             return out
         vars_["stepCount"] = vars_.get("stepCount", 0) + 1
+        if n.get("type") == "action":
+            end = int(vars_["_clock"] + self.action_sec(n, vars_) / 60)
+            vars_["timerEndTime"] = f"{end // 60 % 24}時" + (f"{end % 60}分" if end % 60 else "")
         return [(sid, n, vars_)]
+
+    @staticmethod
+    def action_sec(n, vars_):
+        return int(num(vars_.get(n.get("timerSecondsVar"))) or n.get("timerSeconds") or 30)
 
     def successors(self, sid, n, vars_):
         """表示ノードから、ユーザー操作ごとの (ラベル, 次の遷移先ID, vars) を返す"""
@@ -263,14 +270,22 @@ class Engine:
                 v2 = dict(vars_); v2[key] = "テスト"
                 out.append(("入力=テスト", n.get("nextNodeId"), v2))
         elif t == "action":
-            sec = int(n.get("timerSeconds") or 30)
+            sec = self.action_sec(n, vars_)
             for label, key, done in ((n.get("successLabel") or "成功", "successNodeId", 1),
                                      (n.get("retryLabel") or "未達", "retryNodeId", 0)):
                 v2 = dict(vars_)
                 v2["_clock"] = v2["_clock"] + sec / 60.0
                 v2["actionCompleted"] = done
+                v2["actionAwayMin"] = sec // 60
                 if n.get(key):
                     out.append((interp(vars_, label), n[key], v2))
+            # 戻り先が「かかった時間」で分岐するときは、15分遅れて戻った場合も調べる
+            back = self.nodes[sid].get(n.get("successNodeId") or "") or {}
+            if any("actionAwayMin" in str(r.get("when")) for r in back.get("rules") or []):
+                late = dict(vars_)
+                late["_clock"] += sec / 60.0 + 15
+                late.update(actionCompleted=1, actionAwayMin=sec // 60 + 15)
+                out.append(("（遅れて）" + interp(vars_, n.get("successLabel")), n["successNodeId"], late))
         return out
 
 
@@ -393,9 +408,11 @@ PROFILES = {
     "焦り気味": {"minsSince": -1, "todayCount": 1, "rush": 3, "pace": "fast", "meter": 1},
     "迷い気味": {"minsSince": -1, "todayCount": 1, "hesitation": 3, "pace": "slow", "meter": 9},
     "作図25分のあと": {"todayCount": 2, "minsSince": 40, "lastEnding": "25分集中・作図：通り芯か壁の線を1本だけ引く（17時まで）"},
+    "離席中に開き直した": {"todayCount": 2, "minsSince": 8, "lastReason": "10分離席中"},
+    "今日4回目": {"todayCount": 4, "minsSince": 90},
 }
 
-QUICK_PROFILES = ("初回", "今日3回目", "25分集中のあと", "迷い気味")
+QUICK_PROFILES = ("初回", "離席中に開き直した", "今日3回目", "25分集中のあと", "迷い気味")
 
 
 def explore(eng, sid, hour, weekend, prof):
@@ -537,6 +554,15 @@ PERSONAS = [
     ("⑫ 14時・会社・図面作図 → だらだら（アプリ作り）→ 1行メモ → 30秒 → 15分 → 25分",
      "drawing", 14, 0, "初回",
      ["会社のデスク", "だらだら", "アプリ作り", "OK", "線を1本", "OK", "線（", "OK", "25分で描く", "1時間後", "OK"]),
+    ("⑬ 14時・会社・集中できない → 眠い → 階段8分 → 戻って25分",
+     "office_break", 14, 0, "初回",
+     ["集中できない", "眠い", "階段", "8分", "続き", "OK", "少し軽く", "OK"]),
+    ("⑭ 15時・会社・回避の気分転換 → 外で10分 → 遅れて戻る（スマホ） → 25分",
+     "office_break", 15, 0, "初回",
+     ["回避の気分転換", "入力", "相手の反応", "それで行く", "建物の外", "10分", "LATE", "スマホ", "OK"]),
+    ("⑮ 16時・会社・ストレスの愚痴 → 吐き出す → 歩く → 戻れない → 座る → 25分",
+     "office_break", 16, 0, "初回",
+     ["ストレスの愚痴", "上司", "入力", "余計に腹", "返信しない", "10分", "続き", "NG", "おさまらない", "OK", "変わらない", "OK"]),
 ]
 
 
@@ -564,8 +590,8 @@ def walk(eng, title, sid, hour, weekend, prof, script):
         elif t == "action":
             lines.append(f"  - ⏱ アクション：{interp(v, n.get('actionTitle'))}")
             want = script[i] if i < len(script) else "OK"
-            pick = succ[0] if want != "NG" or len(succ) < 2 else succ[1]
-            if want in ("OK", "NG"):
+            pick = succ[0] if want not in ("NG", "LATE") or len(succ) < 2 else succ[1 if want == "NG" else -1]
+            if want in ("OK", "NG", "LATE"):
                 i += 1
         else:
             want = script[i] if i < len(script) else ""

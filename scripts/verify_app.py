@@ -286,6 +286,15 @@ def check_engine_regressions() -> None:
         fail("index.html: goToNode() 内で refreshClockVars() が呼ばれていません（泊まりタイマー後の時刻判定が古いままになります）")
 
 
+def check_wall_clock_timer() -> None:
+    """v0.6.0 回帰チェック：画面を閉じている間もタイマーがずれないよう、終わる時刻から残りを計算しているか"""
+    html = (ROOT_DIR / "index.html").read_text(encoding="utf-8")
+    if "countdownRemainingSec -= 1" in html or html.count("runCountdown(function") != 2 or "deadline - Date.now()" not in html:
+        fail("index.html: タイマーが終わる時刻から計算されていません（画面を閉じるとズレます）")
+    else:
+        ok("index.html: タイマーは終わる時刻から残りを計算しています")
+
+
 def check_studio_field_coverage() -> None:
     """v0.4.3 回帰チェック：シナリオのノードで使っている項目が studio.html で編集できるか（未対応項目の取りこぼし防止）"""
     studio = (ROOT_DIR / "studio.html").read_text(encoding="utf-8")
@@ -390,6 +399,7 @@ def main() -> int:
     check_html_js("index.html")
     check_html_js("studio.html")
     check_engine_regressions()
+    check_wall_clock_timer()
     check_studio_field_coverage()
     check_studio_asset_pick()
     check_place_consistency()
