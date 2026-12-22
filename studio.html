@@ -1836,6 +1836,8 @@
       let isDirty = false;
       let autoSaveTimer = null;
       let lastAutoBackupAt = 0;
+      let pendingAssets = []; // 選択したが素材フォルダへ未コピーのファイル（接続・同期時にコピーする）
+      const assetPreviewUrls = {}; // 素材パス → 選択したファイルの一時表示URL
       let selectedSituationId = "";
       let selectedNodeId = "";
       let selectedCharId = "";
@@ -2096,8 +2098,17 @@
           linkState = "linked";
           updateLinkUI();
 
+          // フォルダ側のデータを読み込むと選択済みの素材パスが消えるため、読込後に設定し直す
+          const picks = pendingAssets.filter(isPendingInUse);
           const loaded = await loadJsonFromConnectedFolder();
-          if (loaded) {
+          if (loaded && picks.length) {
+            picks.forEach(function (item) {
+              const target = item.locate(data);
+              if (target) target[0][target[1]] = item.relPath;
+            });
+            renderAll();
+            await syncToFolder({ isAuto: false, forceBackup: true });
+          } else if (loaded) {
             markSynced("フォルダ読込・同期済");
             showToast("フォルダ登録完了：「" + dirHandle.name + "」と同期しました");
           } else {
@@ -2199,6 +2210,7 @@
         updateLinkUI();
 
         try {
+          await flushPendingAssets();
           const jsonText = JSON.stringify(data, null, 2) + "\n";
           const jsText = buildJsText(data);
           await writeTextToFolder(["data", "scenario_data.json"], jsonText);
@@ -2265,32 +2277,89 @@
         }
       }
 
-      async function copyFileToAssetFolder(subFolder, file) {
+      async function writeAssetFile(item) {
+        const assetsDir = await dirHandle.getDirectoryHandle("素材", { create: true });
+        const targetDir = await assetsDir.getDirectoryHandle(item.subFolder, { create: true });
+        const fh = await targetDir.getFileHandle(item.safeName, { create: true });
+        const writable = await fh.createWritable();
+        await writable.write(await item.file.arrayBuffer());
+        await writable.close();
+      }
+
+      // 選択したファイルを素材フォルダへコピーし、locate(data) が返す [オブジェクト, キー] に相対パスを設定する。
+      // コピーできないときも選択内容を保留し、フォルダ接続・同期時にコピーする（無反応にしない）。
+      async function assignAssetFile(subFolder, file, locate) {
         const safeName = file.name.replace(/[^\w.\-\u3040-\u30ff\u4e00-\u9fff]/g, "_");
         const relPath = "素材/" + subFolder + "/" + safeName;
-        if (!dirHandle || linkState === "unlinked") {
-          showToast("フォルダ未登録のためパスのみ設定しました（先にフォルダ登録すると自動コピーされます）");
-          return relPath;
-        }
-        if (linkState === "reconnect") {
-          const granted = await ensureReadWritePermission(dirHandle);
-          if (!granted) return relPath;
-          linkState = "linked";
-          updateLinkUI();
-        }
+        const item = { subFolder: subFolder, safeName: safeName, relPath: relPath, file: file, locate: locate };
+
+        if (assetPreviewUrls[relPath]) URL.revokeObjectURL(assetPreviewUrls[relPath]);
+        assetPreviewUrls[relPath] = URL.createObjectURL(file);
+        pendingAssets = pendingAssets.filter(function (x) { return x.relPath !== relPath || isPendingInUse(x); });
+
+        let message = "";
         try {
-          const assetsDir = await dirHandle.getDirectoryHandle("素材", { create: true });
-          const targetDir = await assetsDir.getDirectoryHandle(subFolder, { create: true });
-          const fh = await targetDir.getFileHandle(safeName, { create: true });
-          const writable = await fh.createWritable();
-          await writable.write(await file.arrayBuffer());
-          await writable.close();
-          showToast("紐付けフォルダへコピーしました: " + relPath);
-          return relPath;
+          if (!dirHandle || linkState === "unlinked") {
+            message = "まだ保存されていません。「📁 フォルダ登録」をすると画像などの素材をコピーします";
+          } else if (linkState === "reconnect" && !(await ensureReadWritePermission(dirHandle))) {
+            message = "まだ保存されていません。「🔓 再接続して同期」を押すと素材をコピーします";
+          } else {
+            await writeAssetFile(item);
+            if (linkState === "reconnect") {
+              linkState = "linked";
+              updateLinkUI();
+            }
+          }
         } catch (err) {
-          showToast("素材コピー失敗: " + err.message);
-          return relPath;
+          message = "素材をコピーできませんでした。再接続か「今すぐ同期」で再試行します: " + err.message;
         }
+        if (message) pendingAssets.push(item);
+
+        const target = locate(data);
+        if (target) target[0][target[1]] = relPath;
+        markDirty();
+        showToast(message || "紐付けフォルダへコピーしました: " + relPath);
+        return relPath;
+      }
+
+      function isPendingInUse(item) {
+        const target = item.locate(data);
+        return !!target && target[0][target[1]] === item.relPath;
+      }
+
+      async function flushPendingAssets() {
+        if (!pendingAssets.length) return;
+        while (pendingAssets.length) {
+          const item = pendingAssets[0];
+          if (isPendingInUse(item)) await writeAssetFile(item);
+          pendingAssets = pendingAssets.filter(function (x) { return x !== item; });
+        }
+        renderCharactersTab();
+      }
+
+      function locateCharacterImage(charId, exprKey) {
+        return function (d) {
+          const c = (d.characters || []).find(function (x) { return x.id === charId; });
+          if (!c) return null;
+          if (!exprKey) return [c, "defaultImage"];
+          c.expressions = c.expressions || {};
+          return [c.expressions, exprKey];
+        };
+      }
+
+      function locateNodeField(sitId, nodeId, field) {
+        return function (d) {
+          const sit = (d.situations || []).find(function (x) { return x.id === sitId; });
+          const n = sit && (sit.nodes || []).find(function (x) { return x.id === nodeId; });
+          return n ? [n, field] : null;
+        };
+      }
+
+      function locateAssetEntry(kind, entryId) {
+        return function (d) {
+          const entry = ((d.assets && d.assets[kind]) || []).find(function (x) { return x.id === entryId; });
+          return entry ? [entry, "path"] : null;
+        };
       }
 
       async function restoreSavedFolderOnBoot() {
@@ -4830,10 +4899,10 @@
         document.getElementById("nodeVoiceFile").addEventListener("change", async function (e) {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          const rel = await copyFileToAssetFolder("voice", file);
-          node.voicePath = rel;
-          document.getElementById("nodeVoicePath").value = rel;
-          markDirty(); renderNodeList();
+          const rel = await assignAssetFile("voice", file, locateNodeField(selectedSituationId, node.id, "voicePath"));
+          const pathEl = document.getElementById("nodeVoicePath");
+          if (pathEl) pathEl.value = rel;
+          renderNodeList();
         });
         document.getElementById("testVoiceBtn").addEventListener("click", function () {
           if (!node.voicePath) { showToast("音声パスが未設定です"); return; }
@@ -4846,10 +4915,10 @@
         document.getElementById("nodeVideoFile").addEventListener("change", async function (e) {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          const rel = await copyFileToAssetFolder("videos", file);
-          node.videoPath = rel;
-          document.getElementById("nodeVideoPath").value = rel;
-          markDirty(); renderNodeList();
+          const rel = await assignAssetFile("videos", file, locateNodeField(selectedSituationId, node.id, "videoPath"));
+          const pathEl = document.getElementById("nodeVideoPath");
+          if (pathEl) pathEl.value = rel;
+          renderNodeList();
         });
         document.getElementById("nodeVideoLoop").addEventListener("change", function (e) {
           node.videoLoop = !!e.target.checked; markDirty();
@@ -5325,6 +5394,11 @@
         });
       }
 
+      function thumbHtml(path) {
+        const src = assetPreviewUrls[path] || path;
+        return '<div class="thumb-preview">' + (path ? '<img src="' + escapeHtml(src) + '" alt="">' : "未設定") + "</div>";
+      }
+
       function renderCharactersTab() {
         renderCharListOnly();
 
@@ -5340,6 +5414,7 @@
           return (
             '<div class="inline-row" style="margin-top:6px;">' +
               '<span class="badge" style="min-width:72px;text-align:center;">' + escapeHtml(key) + "</span>" +
+              thumbHtml(val) +
               '<input type="text" class="exp-path" data-key="' + escapeHtml(key) + '" value="' + escapeHtml(val) + '" placeholder="素材/characters/...">' +
               '<label class="btn btn-sm" style="cursor:pointer;">画像選択<input type="file" class="exp-file" data-key="' + escapeHtml(key) + '" accept="image/*" style="display:none;"></label>' +
             "</div>"
@@ -5360,9 +5435,15 @@
               '<label class="field">未登録時アバター文字（1文字）<input type="text" id="chAvatarText" maxlength="2" value="' + escapeHtml(ch.avatarText || "") + '"></label>' +
               '<label class="field">メモ・口調方針<input type="text" id="chDesc" value="' + escapeHtml(ch.description || "") + '"></label>' +
             "</div>" +
+            (pendingAssets.some(isPendingInUse)
+              ? '<div class="inline-row" id="pendingAssetNotice" style="color:#9a6b2b;font-size:12px;font-weight:700;">' +
+                  "<span>⚠️ 選んだ素材はまだ保存されていません（フォルダ未接続）</span>" +
+                  '<button class="btn btn-sm" id="pendingAssetBtn" type="button">フォルダに接続して保存</button>' +
+                "</div>"
+              : "") +
             '<label class="field">デフォルト立ち絵画像（素材/characters/...）' +
               '<div class="inline-row">' +
-                '<div class="thumb-preview">' + (ch.defaultImage ? '<img src="' + escapeHtml(ch.defaultImage) + '" alt="">' : "未設定") + "</div>" +
+                thumbHtml(ch.defaultImage) +
                 '<input type="text" id="chDefaultImg" value="' + escapeHtml(ch.defaultImage || "") + '" placeholder="例: 素材/characters/rei_normal.png">' +
                 '<label class="btn btn-sm" style="cursor:pointer;">画像選択<input type="file" id="chDefaultImgFile" accept="image/*" style="display:none;"></label>' +
               "</div>" +
@@ -5375,6 +5456,12 @@
               expRowsHtml +
             "</div>" +
           "</div>";
+
+        charEditorEl.querySelectorAll(".thumb-preview img").forEach(function (img) {
+          img.addEventListener("error", function () { img.parentNode.textContent = "表示不可"; });
+        });
+        const pendingAssetBtn = document.getElementById("pendingAssetBtn");
+        if (pendingAssetBtn) pendingAssetBtn.addEventListener("click", reconnectSavedFolder);
 
         document.getElementById("chName").addEventListener("input", function (e) {
           ch.name = e.target.value;
@@ -5403,8 +5490,8 @@
         document.getElementById("chDefaultImgFile").addEventListener("change", async function (e) {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
-          ch.defaultImage = await copyFileToAssetFolder("characters", f);
-          markDirty(); renderCharactersTab();
+          await assignAssetFile("characters", f, locateCharacterImage(ch.id, ""));
+          renderCharactersTab();
         });
         document.getElementById("addExprBtn").addEventListener("click", function () {
           const k = prompt("追加する表情キー名（半角英字 例: smile, tired）:");
@@ -5429,8 +5516,8 @@
           inp.addEventListener("change", async function (e) {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            ch.expressions[e.target.dataset.key] = await copyFileToAssetFolder("characters", f);
-            markDirty(); renderCharactersTab();
+            await assignAssetFile("characters", f, locateCharacterImage(ch.id, e.target.dataset.key));
+            renderCharactersTab();
           });
         });
       }
@@ -5513,8 +5600,8 @@
           el.addEventListener("change", async function (e) {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            data.assets.backgrounds[Number(e.target.dataset.idx)].path = await copyFileToAssetFolder("backgrounds", f);
-            markDirty(); renderAssetsTab();
+            await assignAssetFile("backgrounds", f, locateAssetEntry("backgrounds", data.assets.backgrounds[Number(e.target.dataset.idx)].id));
+            renderAssetsTab();
           });
         });
         assetsEditorEl.querySelectorAll(".bg-del").forEach(function (el) {
@@ -5534,8 +5621,8 @@
           el.addEventListener("change", async function (e) {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            data.assets.bgm[Number(e.target.dataset.idx)].path = await copyFileToAssetFolder("bgm", f);
-            markDirty(); renderAssetsTab();
+            await assignAssetFile("bgm", f, locateAssetEntry("bgm", data.assets.bgm[Number(e.target.dataset.idx)].id));
+            renderAssetsTab();
           });
         });
         let bgmPreviewAudio = null;

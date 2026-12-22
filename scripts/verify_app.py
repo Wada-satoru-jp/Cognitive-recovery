@@ -301,6 +301,26 @@ def check_studio_field_coverage() -> None:
         ok(f"studio.html: シナリオのノード項目 {len(keys)} 種をすべて編集できます")
 
 
+def check_studio_asset_pick() -> None:
+    """v0.4.5 回帰チェック：フォルダ未接続で選んだ素材が保留され、接続・同期時にコピーされるか"""
+    studio = (ROOT_DIR / "studio.html").read_text(encoding="utf-8")
+    body = lambda name: studio.split(f"async function {name}(", 1)[-1].split("\n      async function ", 1)[0]
+    problems = []
+    if "pendingAssets.push(item)" not in body("assignAssetFile"):
+        problems.append("コピーできなかった素材が保留されていません")
+    if "await flushPendingAssets()" not in body("syncToFolder"):
+        problems.append("同期時に保留中の素材がコピーされません")
+    if "pendingAssets.filter(isPendingInUse)" not in body("registerFolder"):
+        problems.append("フォルダ登録時に選択済みの素材パスが消えます")
+    if "thumbHtml(val)" not in studio:
+        problems.append("表情差分のサムネイルがありません")
+    if problems:
+        for p in problems:
+            fail("studio.html: " + p)
+    else:
+        ok("studio.html: 未接続で選んだ素材を保留し、接続時にコピーします")
+
+
 def check_place_consistency() -> None:
     """v0.4.4 回帰チェック：「家にいる」を選んだあと、社泊ゲート・会社の撤収（打刻・セコム）へ進めてしまわないか
     （家で深夜に「出せる分だけ送って寝る」を選ぶと「今日は泊まってでもやる」「打刻した？」が出ていた不具合）"""
@@ -371,6 +391,7 @@ def main() -> int:
     check_html_js("studio.html")
     check_engine_regressions()
     check_studio_field_coverage()
+    check_studio_asset_pick()
     check_place_consistency()
     check_flow_simulation()
     print(f"=== 結果: PASS={PASS} / WARN={WARN} / FAIL={FAIL} ===")
