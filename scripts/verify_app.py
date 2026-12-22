@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -249,13 +250,22 @@ def check_html_js(filename: str) -> None:
         warn(f"{filename} にインライン <script> が見つかりません")
         return
 
+    # macOS は JXA（osascript）、無ければ node で構文チェック（Linux/CI 用フォールバック）
+    if shutil.which("osascript"):
+        runner = ["osascript", "-l", "JavaScript", "-e"]
+    elif shutil.which("node"):
+        runner = ["node"]  # 大きなHTMLは引数長制限に掛かるため標準入力で渡す
+    else:
+        warn(f"{filename}: osascript / node が無いためJS構文チェックをスキップしました")
+        return
+
     for idx, code in enumerate(scripts):
         checker = f"try {{ new Function({json.dumps(code)}); 'OK'; }} catch (e) {{ 'ERR:' + e.message; }}"
-        res = subprocess.run(
-            ["osascript", "-l", "JavaScript", "-e", checker],
-            capture_output=True,
-            text=True,
-        )
+        if runner[0] == "node":
+            node_src = f"try {{ new Function({json.dumps(code)}); console.log('OK'); }} catch (e) {{ console.log('ERR:' + e.message); }}"
+            res = subprocess.run(runner, input=node_src, capture_output=True, text=True)
+        else:
+            res = subprocess.run(runner + [checker], capture_output=True, text=True)
         out = (res.stdout or "").strip()
         if res.returncode != 0 or not out.startswith("OK"):
             fail(f"{filename} script[{idx}] 構文エラー: {out or res.stderr.strip()}")
@@ -291,6 +301,50 @@ def check_studio_field_coverage() -> None:
         ok(f"studio.html: シナリオのノード項目 {len(keys)} 種をすべて編集できます")
 
 
+def check_place_consistency() -> None:
+    """v0.4.4 回帰チェック：「家にいる」を選んだあと、社泊ゲート・会社の撤収（打刻・セコム）へ進めてしまわないか
+    （家で深夜に「出せる分だけ送って寝る」を選ぶと「今日は泊まってでもやる」「打刻した？」が出ていた不具合）"""
+    data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    nodes = {n["id"]: n for sit in data.get("situations", []) for n in sit.get("nodes", [])}
+    office_only = {"wa_stay_gate_open", "sc_pack_up"}
+
+    def place_of(eff):
+        m = re.search(r"place\s*=\s*(\w+)", eff or "")
+        return m.group(1) if m else None
+
+    bad = []
+    for sit in data.get("situations", []):
+        loc = next((n for n in sit.get("nodes", []) if n["id"].endswith("_loc")), None)
+        if not loc:
+            continue
+        for c in loc.get("choices") or []:
+            if place_of(c.get("effects")) != "home":
+                continue
+            seen, stack = set(), [(c.get("nextNodeId"), [loc["id"]])]
+            while stack:
+                nid, path = stack.pop()
+                nid = (nid or "").split("/")[-1]
+                if nid in seen or nid not in nodes:
+                    continue
+                seen.add(nid)
+                if nid in office_only:
+                    bad.append(" > ".join(path[-4:] + [nid]))
+                    continue
+                n = nodes[nid]
+                nxt = [n.get(k) for k in ("nextNodeId", "successNodeId", "retryNodeId")]
+                for ch in n.get("choices") or []:
+                    if place_of(ch.get("effects")) not in (None, "home"):
+                        continue  # 場所を明示的に変える選択肢（会社に戻る等）は対象外
+                    nxt.append(ch.get("nextNodeId"))
+                nxt += [r.get("nextNodeId") for r in n.get("rules") or []]
+                stack += [(t, path + [nid]) for t in nxt if t]
+    if bad:
+        for b in bad:
+            fail(f"家にいるのに会社向けの分岐へ進めます: {b}")
+    else:
+        ok("場所の整合：「家にいる」から社泊ゲート・会社の撤収へ進む経路なし")
+
+
 def check_flow_simulation() -> None:
     """v0.4.1 回帰チェック：フローシミュレーター（代表時間帯）で無限ループ・行き止まり・空の選択画面を検出"""
     if "--skip-sim" in sys.argv:
@@ -317,6 +371,7 @@ def main() -> int:
     check_html_js("studio.html")
     check_engine_regressions()
     check_studio_field_coverage()
+    check_place_consistency()
     check_flow_simulation()
     print(f"=== 結果: PASS={PASS} / WARN={WARN} / FAIL={FAIL} ===")
     return 1 if FAIL > 0 else 0
