@@ -240,6 +240,12 @@ window.COGNITIVE_RECOVERY_DATA = {
       "label": "しんどさメーター済み",
       "type": "number",
       "initialValue": "0"
+    },
+    {
+      "name": "drawingPicked",
+      "label": "描く図面を1枚に決めた",
+      "type": "number",
+      "initialValue": "0"
     }
   ],
   "situations": [
@@ -18156,6 +18162,1302 @@ window.COGNITIVE_RECOVERY_DATA = {
           ],
           "sceneId": "stress_low",
           "nextNodeId": "we_home_afterwork_choice"
+        }
+      ]
+    },
+    {
+      "id": "drawing",
+      "title": "図面作図",
+      "subtitle": "図面が進まない・描き始められない・直しが重いとき",
+      "description": "止まっている工程（手つかず／ベース／核心部分／文字入れ／チェックバック／見直し・送付）を聞いて、最初の1手と25分の作図へつなぐシナリオ。",
+      "icon": "📐",
+      "accentColor": "#7A6FB0",
+      "defaultBgmId": "bgm_calm",
+      "startNodeId": "dr_entry",
+      "nodes": [
+        {
+          "id": "dr_entry",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "入口：前回のエンディング記憶チェック（図面）",
+          "rules": [
+            {
+              "when": "lastEnding ~= 25分集中・作図 && minsSinceLastRun >= 0 && minsSinceLastRun <= 90",
+              "nextNodeId": "dr_cont",
+              "label": "作図25分のあと90分以内"
+            }
+          ],
+          "fallbackNodeId": "dr_loc"
+        },
+        {
+          "id": "dr_cont",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "おかえり。さっきの図面、どうだった？",
+          "choices": [
+            {
+              "label": "進んだ。次の所に行く",
+              "nextNodeId": "dr_stage",
+              "effects": "place = desk, placeLabel = 会社のデスク"
+            },
+            {
+              "label": "途中。もう1区切り描く",
+              "nextNodeId": "dr_time",
+              "effects": "place = desk, placeLabel = 会社のデスク, microStep = さっきの続きを1か所描く"
+            },
+            {
+              "label": "細かい所をいじって終わった",
+              "nextNodeId": "dr_perfect",
+              "effects": "place = desk, placeLabel = 会社のデスク"
+            },
+            {
+              "label": "止まってた",
+              "nextNodeId": "dr_ng",
+              "effects": "place = desk, placeLabel = 会社のデスク"
+            },
+            {
+              "label": "場所が変わった（タバコ・外・家）",
+              "nextNodeId": "dr_loc"
+            }
+          ]
+        },
+        {
+          "id": "dr_loc",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "図面だね。まず、今どこにいる？",
+          "choices": [
+            {
+              "label": "会社のデスク",
+              "nextNodeId": "dr_open",
+              "effects": "place = desk, placeLabel = 会社のデスク"
+            },
+            {
+              "label": "タバコ休憩中",
+              "nextNodeId": "dr_smoke",
+              "effects": "place = smoke, placeLabel = 喫煙所"
+            },
+            {
+              "label": "外にいる（現場・移動・店・車）",
+              "nextNodeId": "dr_out",
+              "effects": "place = outside, placeLabel = 外"
+            },
+            {
+              "label": "家にいる",
+              "nextNodeId": "weak_execution/we_home_when",
+              "effects": "place = home, placeLabel = 家"
+            }
+          ]
+        },
+        {
+          "id": "dr_smoke",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "drawing_smoke",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "吸いながらでいい。戻って最初に触る図面、1枚だけ決めろ。"
+            },
+            {
+              "text": "頭の中で完成図を描くな。決めるのは最初の1本だけでいい。"
+            },
+            {
+              "text": "一服のあいだに図面は1ミリも進まない。それ吸ったら席だ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_smoke_go"
+        },
+        {
+          "id": "dr_smoke_go",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_alert_warm",
+          "text": "3分で席に戻れ。座ったら図面ファイルを開く。そこまででいい。",
+          "actionTitle": "3分：席に戻って図面を開く",
+          "timerSeconds": 180,
+          "successLabel": "✓ 席に戻った",
+          "retryLabel": "まだ戻りたくない",
+          "successNodeId": "dr_smoke_back",
+          "retryNodeId": "weak_execution/we_smoke_choice"
+        },
+        {
+          "id": "dr_smoke_back",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_smoke_back",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "おかえり。図面の前に座れたなら、あとは手を動かすだけだよ。"
+            },
+            {
+              "text": "戻れたね。じゃあ、止まってる所を見よう。"
+            }
+          ],
+          "nextNodeId": "dr_open_route",
+          "effects": "place = desk, placeLabel = 会社のデスク"
+        },
+        {
+          "id": "dr_out",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "外だね。図面のほうは、今どういう状況？",
+          "choices": [
+            {
+              "label": "現場や打ち合わせで決まったことがある",
+              "nextNodeId": "dr_out_memo"
+            },
+            {
+              "label": "これから会社に戻って描く",
+              "nextNodeId": "dr_out_back"
+            },
+            {
+              "label": "店や車で止まってる・動きたくない",
+              "nextNodeId": "weak_execution/we_out_where"
+            }
+          ]
+        },
+        {
+          "id": "dr_out_memo",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "text": "忘れないうちに、図面に反映することを3行だけメモしよう。寸法と、変わった所と、確認が要る所。",
+          "actionTitle": "2分：図面に反映することを3行メモ",
+          "timerSeconds": 120,
+          "successLabel": "✓ 書いた",
+          "retryLabel": "1行だけ書いた",
+          "successNodeId": "dr_out_back",
+          "retryNodeId": "dr_out_back"
+        },
+        {
+          "id": "dr_out_back",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "drawing_out_back",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "席に着いたら、最初に開くのは図面だ。メールでも予定表でもない。"
+            },
+            {
+              "text": "戻る途中で「ついでに」を足すな。まっすぐ席だ。"
+            }
+          ],
+          "nextNodeId": "dr_out_end"
+        },
+        {
+          "id": "dr_out_end",
+          "type": "ending",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "text": "会社に着いたら、もう一度ここを開いて。どこから描くか、一緒に決めよう。",
+          "actionTitle": "会社に戻って図面ファイルを開く",
+          "timerMinutes": 15,
+          "closingText": "席に着いたら、まず図面。ほかの画面はそのあとでいいよ。"
+        },
+        {
+          "id": "dr_open",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_open",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "図面の前にいるんだね。どこで止まってるかだけ、教えて。"
+            },
+            {
+              "text": "図面は一気には完成しない。今日の線を増やすだけでいいよ。"
+            },
+            {
+              "text": "{{hour}}時{{minute}}分。ここから1か所だけ進めよう。"
+            },
+            {
+              "text": "図面が重いんじゃない。「全部描く」と思ってるから重いんだよ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_open_route"
+        },
+        {
+          "id": "dr_open_route",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "図面：時間帯ルーター",
+          "rules": [
+            {
+              "when": "hour >= 23 || hour < 5",
+              "nextNodeId": "dr_late",
+              "label": "深夜 23〜5時"
+            },
+            {
+              "when": "hour >= 21",
+              "nextNodeId": "dr_night",
+              "label": "21〜23時"
+            }
+          ],
+          "fallbackNodeId": "dr_stage"
+        },
+        {
+          "id": "dr_night",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_night",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "もう{{hour}}時だ。今夜は1か所描いて終わり。仕上げは明日の朝に回せ。"
+            },
+            {
+              "text": "この時間の「あと少し」は信用するな。図面のあと少しは2時間だ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_stage"
+        },
+        {
+          "id": "dr_late",
+          "type": "choice",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_calm_forest",
+          "text": "{{hour}}時だぞ。その図面、今夜どうしても出さないとまずいのか？",
+          "choices": [
+            {
+              "label": "今夜中に出さないとまずい",
+              "nextNodeId": "work_avoidance/wa_stay_gate_open",
+              "effects": "load = stay, loadLabel = 図面：今夜提出"
+            },
+            {
+              "label": "明日でも間に合う。帰る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 図面は明日に回す, loadLabel = 図面：明日に回す"
+            },
+            {
+              "label": "キリの悪い所だけ描いて帰る",
+              "nextNodeId": "dr_late_one",
+              "effects": "reason = 図面のキリをつけて帰る, loadLabel = 図面：キリをつけて帰る"
+            }
+          ]
+        },
+        {
+          "id": "dr_late_one",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "10分だけ。今の1か所を閉じて、保存して、明日の最初の1手を図面の端に書いておこう。",
+          "actionTitle": "10分：1か所閉じて保存、明日の1手を書く",
+          "timerSeconds": 600,
+          "successLabel": "✓ 保存した",
+          "retryLabel": "終わらないけど保存した",
+          "successNodeId": "work_avoidance/sc_pack_up",
+          "retryNodeId": "work_avoidance/sc_pack_up"
+        },
+        {
+          "id": "dr_stage",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "その図面、今どこで止まってる？",
+          "choices": [
+            {
+              "label": "まだ手をつけてない・開いてない",
+              "nextNodeId": "dr_zero",
+              "effects": "loadLabel = 図面：手つかず"
+            },
+            {
+              "label": "ベースの作図（通り芯・壁・図枠）",
+              "nextNodeId": "dr_base",
+              "effects": "loadLabel = 図面：ベース作図"
+            },
+            {
+              "label": "核心部分（納まり・展開・詳細）",
+              "nextNodeId": "dr_core",
+              "effects": "loadLabel = 図面：核心部分"
+            },
+            {
+              "label": "寸法・文字入れ・凡例",
+              "nextNodeId": "dr_text",
+              "effects": "loadLabel = 図面：文字入れ"
+            },
+            {
+              "label": "チェックバックの修正",
+              "nextNodeId": "dr_fix",
+              "effects": "loadLabel = 図面：チェックバック修正"
+            },
+            {
+              "label": "印刷前の見直し・PDF・送付",
+              "nextNodeId": "dr_check",
+              "effects": "loadLabel = 図面：見直しと送付"
+            },
+            {
+              "label": "何枚もあって、どれから描くか決まらない",
+              "nextNodeId": "dr_pick",
+              "showIf": "drawingPicked != 1"
+            }
+          ]
+        },
+        {
+          "id": "dr_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "1枚だけ選ぼう。どれがいちばん近い？",
+          "choices": [
+            {
+              "label": "締切が一番近い図面",
+              "nextNodeId": "dr_picked"
+            },
+            {
+              "label": "ほかの図面の元になる図面（平面図など）",
+              "nextNodeId": "dr_picked"
+            },
+            {
+              "label": "誰かが待ってる図面",
+              "nextNodeId": "dr_picked"
+            },
+            {
+              "label": "選べない・全部気になる",
+              "nextNodeId": "dr_pick_list"
+            }
+          ]
+        },
+        {
+          "id": "dr_pick_list",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "図面名を全部、紙に書き出そう。2分だけ。書けたら、ほかの図面の元になる1枚に丸をつけて。",
+          "actionTitle": "2分：図面名を書き出して1枚に丸",
+          "timerSeconds": 120,
+          "successLabel": "✓ 丸をつけた",
+          "retryLabel": "書いたけど選べない",
+          "successNodeId": "dr_picked",
+          "retryNodeId": "dr_pick_force"
+        },
+        {
+          "id": "dr_pick_force",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_pick_force",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "迷うなら平面だ。ほかの図面は全部そこから起こすんだからな。"
+            },
+            {
+              "text": "選べないなら、書いた紙の一番上だ。順番より着手だ。"
+            }
+          ],
+          "nextNodeId": "dr_picked"
+        },
+        {
+          "id": "dr_picked",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_picked",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それ1枚だ。残りのファイルは閉じろ。"
+            },
+            {
+              "text": "決まったな。ほかの図面は、これが進むまで存在しないと思え。"
+            }
+          ],
+          "nextNodeId": "dr_stage",
+          "effects": "drawingPicked = 1"
+        },
+        {
+          "id": "dr_zero",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "drawing_zero",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "手つかずか。なら最初の仕事は「描く」じゃない。「開く」だ。"
+            },
+            {
+              "text": "白紙が一番重い。1本引けば、もう白紙じゃない。"
+            },
+            {
+              "text": "図面1枚、資料整理から印刷まで8時間はかかる。後ろに回すほど首が絞まるぞ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_zero_pick"
+        },
+        {
+          "id": "dr_zero_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "手をつけられない理由、どれが近い？",
+          "choices": [
+            {
+              "label": "資料が散らばってる",
+              "nextNodeId": "dr_zero_docs"
+            },
+            {
+              "label": "図枠やファイルの準備が面倒",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 前の案件のファイルを複製して図面名だけ書き換える"
+            },
+            {
+              "label": "寸法や条件が足りない",
+              "nextNodeId": "dr_missing"
+            },
+            {
+              "label": "ただ重くて開けない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 図面ファイルを開いて全体を眺める"
+            }
+          ]
+        },
+        {
+          "id": "dr_zero_docs",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "全部は集めなくていい。この1枚に要る資料を3つだけ、同じ場所に出そう。",
+          "actionTitle": "3分：要る資料を3つだけ出す",
+          "timerSeconds": 180,
+          "successLabel": "✓ 出した",
+          "retryLabel": "見つからないものがある",
+          "successNodeId": "dr_zero_docs_ok",
+          "retryNodeId": "dr_missing"
+        },
+        {
+          "id": "dr_zero_docs_ok",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_zero_docs_ok",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "3つあれば描き始められるよ。足りない分は、描きながら分かるから。"
+            },
+            {
+              "text": "資料整理はここまで。続けると、整理だけで一日が終わっちゃう。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 資料を横に置いて最初の線を1本引く"
+        },
+        {
+          "id": "dr_missing",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "足りないのは、どういう情報？",
+          "choices": [
+            {
+              "label": "誰かに聞けば分かる",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 足りない条件を1行で聞くメッセージを送る"
+            },
+            {
+              "label": "もう聞いてて、返事待ち",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 仮の寸法で描いて、仮の所に印をつける"
+            },
+            {
+              "label": "現場で測らないと分からない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 現場で測る所を3つ書き出す"
+            },
+            {
+              "label": "何が足りないのかも分からない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 分かっている所だけ描いて、空いた所に丸をつける"
+            }
+          ]
+        },
+        {
+          "id": "dr_base",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_base",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "ベースは考える工程じゃなくて、写す工程だよ。迷ったら資料の通りに引こう。"
+            },
+            {
+              "text": "ベースが終われば、図面は半分できたように見える。まずそこまで行こう。"
+            }
+          ],
+          "nextNodeId": "dr_base_pick"
+        },
+        {
+          "id": "dr_base_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "ベースの、どこで止まってる？",
+          "choices": [
+            {
+              "label": "最初の1本が引けない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 通り芯か壁の線を1本だけ引く"
+            },
+            {
+              "label": "元の図面や現場と寸法が合わない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 合わない寸法を1か所だけ書き出して確認先を決める"
+            },
+            {
+              "label": "線やレイヤーをきれいにしたくて進まない",
+              "nextNodeId": "dr_perfect"
+            },
+            {
+              "label": "単純作業で気が散る",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 壁1面ぶんだけ描く"
+            }
+          ]
+        },
+        {
+          "id": "dr_core",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "serious",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_core",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "一番頭を使う所だね。画面の中だけで考えると固まるよ。"
+            },
+            {
+              "text": "核心部分で止まるのは普通。決まってないことを、線で決めようとしてるからだよ。"
+            },
+            {
+              "text": "考えてるつもりで、同じ所を拡大したり縮小したりしてない？",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_core_pick"
+        },
+        {
+          "id": "dr_core_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "核心部分の、何が引っかかってる？",
+          "choices": [
+            {
+              "label": "納まりが決まらない",
+              "nextNodeId": "dr_core_sketch"
+            },
+            {
+              "label": "どこから描けばいいか分からない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 一番不安な1か所を枠で囲んで、そこだけ描く"
+            },
+            {
+              "label": "上司や先方の判断がないと進めない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 案を2つに絞って、どちらがいいか聞く文を1行書く"
+            },
+            {
+              "label": "同じ所を何度も描き直してる",
+              "nextNodeId": "dr_perfect"
+            }
+          ]
+        },
+        {
+          "id": "dr_core_sketch",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "画面から離れて、紙に手で描こう。5分で1案だけ。汚くていいし、正解じゃなくていい。",
+          "actionTitle": "5分：紙に手描きで1案",
+          "timerSeconds": 300,
+          "successLabel": "✓ 1案描けた",
+          "retryLabel": "描けなかった",
+          "successNodeId": "dr_core_sketch_ok",
+          "retryNodeId": "dr_core_sketch_ng"
+        },
+        {
+          "id": "dr_core_sketch_ok",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_core_sketch_ok",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それでいい。まずその案で図面にしろ。ダメなら直せばいいだけだ。"
+            },
+            {
+              "text": "案が1個あれば、聞くこともできるし直すこともできる。画面に戻れ。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 手描きの案をそのまま線にする"
+        },
+        {
+          "id": "dr_core_sketch_ng",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_core_sketch_ng",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "描けなかったなら、一人で決める所じゃないのかも。似た図面を1枚借りよう。"
+            },
+            {
+              "text": "大丈夫。ゼロから考えなくていいよ。前の案件に、似た納まりがあるはず。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 似た納まりの過去図面を1枚開く"
+        },
+        {
+          "id": "dr_text",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "serious",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_text",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "文字入れは軽く見ないで。文字入れと印刷だけで4時間以上かかったこと、あったよね。"
+            },
+            {
+              "text": "単純作業だから、逆に気が散りやすいよ。種類を1つに絞って進めよう。"
+            },
+            {
+              "text": "ここまで来たら終わりは近い。でも時間は多めに見ておこう。"
+            }
+          ],
+          "nextNodeId": "dr_text_pick"
+        },
+        {
+          "id": "dr_text_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "どれか1種類だけやろう。どれにする？",
+          "choices": [
+            {
+              "label": "寸法",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 外側の寸法を1列だけ入れる"
+            },
+            {
+              "label": "部屋名・仕上げ・引出し文字",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 引出し文字を1か所だけ入れる"
+            },
+            {
+              "label": "凡例・図面名・図枠の文字",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 図枠の図面名と縮尺と日付を入れる"
+            },
+            {
+              "label": "文字の位置や大きさが気になって進まない",
+              "nextNodeId": "dr_perfect"
+            }
+          ]
+        },
+        {
+          "id": "dr_fix",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_fix",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "赤字がたくさん返ってくると、開くのもしんどいよね。でも赤字は、直せば終わるリストだよ。"
+            },
+            {
+              "text": "チェックバックはダメ出しじゃなくて、あと何をすれば通るかの答えだよ。"
+            },
+            {
+              "text": "全部いっぺんに見なくていいからね。1個ずつ消していこう。"
+            }
+          ],
+          "nextNodeId": "dr_fix_pick"
+        },
+        {
+          "id": "dr_fix_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "修正の、どこで止まってる？",
+          "choices": [
+            {
+              "label": "指摘が多すぎて見たくない",
+              "nextNodeId": "dr_fix_number"
+            },
+            {
+              "label": "指摘の意味が分からない",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 分からない指摘を1つだけ確認する文を書く"
+            },
+            {
+              "label": "1か所直すと、ほかの図面もずれる",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 影響する図面名を書き出して、元の図面から直す"
+            },
+            {
+              "label": "納得いかない・直したくない",
+              "nextNodeId": "dr_fix_feel"
+            }
+          ]
+        },
+        {
+          "id": "dr_fix_number",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "直さなくていいから、指摘に番号だけ振ろう。数が分かれば、終わりが見えるよ。",
+          "actionTitle": "2分：指摘に番号を振る",
+          "timerSeconds": 120,
+          "successLabel": "✓ 振った",
+          "retryLabel": "途中まで振った",
+          "successNodeId": "dr_fix_numbered",
+          "retryNodeId": "dr_fix_numbered"
+        },
+        {
+          "id": "dr_fix_numbered",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_fix_numbered",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "数えたら、思ったより少なかっただろ。軽いやつから1個消せ。"
+            },
+            {
+              "text": "番号がついたら、あとは消すだけだ。1個消したら線を引け。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 一番軽い指摘を1個直して番号を消す"
+        },
+        {
+          "id": "dr_fix_feel",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "drawing_fix_feel",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "納得いかないまま直すのは、しんどいよね。言いたいことは1行だけメモして、横に置いておこう。"
+            },
+            {
+              "text": "頑張って描いた図面だもんね。気持ちはメモに残して、手は軽い指摘からにしよう。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 言いたいことを1行メモして、軽い指摘を1個直す"
+        },
+        {
+          "id": "dr_check",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "見るのは5つだけ。図面名、縮尺、日付、寸法の抜け、図面どうしの食い違い。画面じゃなくて、できれば紙で。",
+          "actionTitle": "5分：5点だけ見直す",
+          "timerSeconds": 300,
+          "successLabel": "✓ 見た",
+          "retryLabel": "見る気力がない",
+          "successNodeId": "dr_check_result",
+          "retryNodeId": "dr_check_tired"
+        },
+        {
+          "id": "dr_check_tired",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_check_tired",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "疲れてると、見てるようで見えてないよ。図面名と日付だけ見て、あとは誰かの目を借りよう。"
+            },
+            {
+              "text": "全部見なくて大丈夫。先方の名前と日付、そこだけ間違えなければいいよ。"
+            }
+          ],
+          "nextNodeId": "dr_check_result"
+        },
+        {
+          "id": "dr_check_result",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "どうだった？",
+          "choices": [
+            {
+              "label": "直す所はない。出せる",
+              "nextNodeId": "dr_send"
+            },
+            {
+              "label": "小さい直しがある",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 見つけた直しを1か所だけ直す"
+            },
+            {
+              "label": "大きい間違いを見つけた",
+              "nextNodeId": "dr_check_big"
+            },
+            {
+              "label": "なんとなく不安で出せない",
+              "nextNodeId": "dr_send_fear"
+            }
+          ]
+        },
+        {
+          "id": "dr_check_big",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "drawing_check_big",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "出す前に見つかってよかった。慌てて直すとほかもずれるから、影響する図面を先に書き出そう。"
+            },
+            {
+              "text": "見つけたのは手柄だよ。直しで遅れそうなら、先に一報だけ入れておこう。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 間違いの影響が出る図面名を書き出す"
+        },
+        {
+          "id": "dr_send_fear",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_send_fear",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "その不安は、見直しても消えない。出して、見てもらって消すもんだ。"
+            },
+            {
+              "text": "完璧な図面を遅れて出すより、8割の図面を今日出せ。",
+              "tag": "strong"
+            },
+            {
+              "text": "赤字が返ってくるのは普通だ。抱えてる間は誰も助けられないぞ。"
+            }
+          ],
+          "nextNodeId": "dr_send"
+        },
+        {
+          "id": "dr_send",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "PDFにして、宛先を入れて、送れ。本文は1行でいい。",
+          "actionTitle": "5分：PDFにして送る",
+          "timerSeconds": 300,
+          "successLabel": "✓ 送った",
+          "retryLabel": "まだ送れない",
+          "successNodeId": "dr_sent",
+          "retryNodeId": "dr_send_ng"
+        },
+        {
+          "id": "dr_send_ng",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_send_ng",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "じゃあ、送る手前まで作ろう。宛先と件名と添付だけ。押すのはそのあとでいいよ。"
+            },
+            {
+              "text": "どこで止まったかな。まず下書きだけ作ってみよう。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 宛先と件名を入れて図面を添付する"
+        },
+        {
+          "id": "dr_sent",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "送付後：時間帯判定",
+          "rules": [
+            {
+              "when": "hour >= 21 || hour < 5",
+              "nextNodeId": "dr_sent_night",
+              "label": "夜は撤収へ"
+            }
+          ],
+          "fallbackNodeId": "dr_sent_day"
+        },
+        {
+          "id": "dr_sent_night",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "drawing_sent_night",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "出したな。今日はもう終わりだ。次の図面は開くな。"
+            },
+            {
+              "text": "よく出した。あとは帰るだけだ。"
+            }
+          ],
+          "nextNodeId": "work_avoidance/sc_pack_up",
+          "effects": "reason = 図面を送った"
+        },
+        {
+          "id": "dr_sent_day",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "drawing_sent_day",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "出せたね。おつかれさま。今いちばん大変な所を越えたよ。"
+            },
+            {
+              "text": "送れたね。返事が来るまで、その図面のことは忘れていいよ。"
+            }
+          ],
+          "nextNodeId": "dr_sent_end"
+        },
+        {
+          "id": "dr_sent_end",
+          "type": "ending",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "text": "5分だけ席を立って、水を飲もう。戻ったら、次の1枚を選べばいい。",
+          "actionTitle": "5分休憩：席を立って水を飲む",
+          "timerMinutes": 5,
+          "closingText": "1枚出した。それは今日の確かな前進だよ。"
+        },
+        {
+          "id": "dr_perfect",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "drawing_perfect",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "それは作図じゃない。磨いてるだけだ。"
+            },
+            {
+              "text": "線の見た目を直しても、図面は1枚も進まないぞ。"
+            },
+            {
+              "text": "きれいな未完成より、汚い完成だ。整えるのは最後の30分でいい。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_perfect_pick"
+        },
+        {
+          "id": "dr_perfect_pick",
+          "type": "choice",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "今気になってる所、どう扱う？",
+          "choices": [
+            {
+              "label": "印だけつけて先へ進む",
+              "nextNodeId": "dr_time",
+              "effects": "microStep = 気になる所に印をつけて次の線を引く"
+            },
+            {
+              "label": "10分だけ直して終わりにする",
+              "nextNodeId": "dr_perfect_limit"
+            },
+            {
+              "label": "ほかの所を描く",
+              "nextNodeId": "dr_stage"
+            }
+          ]
+        },
+        {
+          "id": "dr_perfect_limit",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "10分たったら、途中でも手を止めてね。そこで先へ進もう。",
+          "actionTitle": "10分だけ直す（延長なし）",
+          "timerSeconds": 600,
+          "successLabel": "✓ 止めた",
+          "retryLabel": "まだ直したい",
+          "successNodeId": "dr_perfect_done",
+          "retryNodeId": "dr_perfect_stop"
+        },
+        {
+          "id": "dr_perfect_done",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "sceneId": "drawing_perfect_done",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "止められたね。それが一番むずかしいんだよ。次の線に行こう。"
+            },
+            {
+              "text": "よし、ここまで。続きは見直しのときに。"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = まだ描いていない所の線を1本引く"
+        },
+        {
+          "id": "dr_perfect_stop",
+          "type": "dialogue",
+          "characterId": "kaito",
+          "expression": "serious",
+          "backgroundId": "bg_alert_warm",
+          "sceneId": "drawing_perfect_stop",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "延長は無しだ。印をつけて次に行け。"
+            },
+            {
+              "text": "その10分を3回やったら、文字入れの時間が消えるぞ。",
+              "tag": "strong"
+            }
+          ],
+          "nextNodeId": "dr_time",
+          "effects": "microStep = 気になる所に印をつけて次の線を引く"
+        },
+        {
+          "id": "dr_time",
+          "type": "input",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "何時までの区切りにする？ 時刻だけ決めよう。",
+          "inputMode": "time",
+          "varName": "nextCheckpoint",
+          "presets": "+25分,+1時間,17:00,19:00,21:00,23:00",
+          "nextNodeId": "dr_go",
+          "confirmLabel": "この時刻で決める",
+          "inputLabel": "時刻を入れる（候補はタップ）"
+        },
+        {
+          "id": "dr_go",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "{{nextCheckpoint}}まで。まず30秒、『{{microStep}}』だけやれ。",
+          "actionTitle": "30秒だけ：{{microStep}}",
+          "timerSeconds": 30,
+          "successLabel": "✓ できた・触れた",
+          "retryLabel": "まだ動けない",
+          "successNodeId": "dr_praise",
+          "retryNodeId": "dr_ng"
+        },
+        {
+          "id": "dr_praise",
+          "type": "dialogue",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_reset_dawn",
+          "sceneId": "drawing_praise",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "動いたね。図面は、線が増えた分だけ軽くなるよ。"
+            },
+            {
+              "text": "その調子。{{nextCheckpoint}}まで、この1か所だけ見ていよう。"
+            },
+            {
+              "text": "ほら、もう白紙じゃない。続けよう。"
+            }
+          ],
+          "nextNodeId": "dr_end"
+        },
+        {
+          "id": "dr_end",
+          "type": "ending",
+          "characterId": "rei",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "ここから25分、この図面だけ。ほかのファイルは閉じておこう。鳴ったら保存して、一回顔を上げてね。",
+          "actionTitle": "25分集中・作図：{{microStep}}（{{nextCheckpoint}}まで）",
+          "timerMinutes": 25,
+          "closingText": "25分たったら、まず保存。続きはそのあと決めればいいよ。"
+        },
+        {
+          "id": "dr_ng",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "止まっちゃったね。もう1段だけ小さくしよう。",
+          "choices": [
+            {
+              "label": "図面を開いて眺めるだけ",
+              "nextNodeId": "dr_mini"
+            },
+            {
+              "label": "印刷して、紙で見る",
+              "nextNodeId": "dr_paper"
+            },
+            {
+              "label": "3分だけ席を立って戻る",
+              "nextNodeId": "dr_walk"
+            },
+            {
+              "label": "別の所から描く",
+              "nextNodeId": "dr_stage"
+            },
+            {
+              "label": "今日はもう限界",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 作図で限界",
+              "showIf": "hour >= 18 || hour < 5"
+            }
+          ]
+        },
+        {
+          "id": "dr_mini",
+          "type": "action",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_focus_night",
+          "text": "それだけで大丈夫。10秒だけ、図面を開いて眺めよう。",
+          "actionTitle": "10秒だけ：図面を開いて眺める",
+          "timerSeconds": 10,
+          "successLabel": "✓ 開いた",
+          "retryLabel": "まだ無理",
+          "successNodeId": "dr_praise",
+          "retryNodeId": "dr_walk"
+        },
+        {
+          "id": "dr_paper",
+          "type": "action",
+          "characterId": "rei",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "画面で止まったら紙に出そう。赤ペンで、次に描く所に丸を1個つけるだけ。",
+          "actionTitle": "3分：印刷して丸を1個つける",
+          "timerSeconds": 180,
+          "successLabel": "✓ 丸をつけた",
+          "retryLabel": "まだ動けない",
+          "successNodeId": "dr_praise",
+          "retryNodeId": "dr_walk"
+        },
+        {
+          "id": "dr_walk",
+          "type": "action",
+          "characterId": "kaito",
+          "expression": "normal",
+          "backgroundId": "bg_focus_night",
+          "text": "3分だけ席を立て。一周して、水を一口、座ったら図面を開く。",
+          "actionTitle": "3分：一周 → 水 → 座って図面を開く",
+          "timerSeconds": 180,
+          "successLabel": "✓ 戻って開いた",
+          "retryLabel": "まだ動けない",
+          "successNodeId": "dr_praise",
+          "retryNodeId": "dr_walk_route"
+        },
+        {
+          "id": "dr_walk_route",
+          "type": "condition",
+          "characterId": "rei",
+          "expression": "normal",
+          "conditionMode": "rules",
+          "text": "作図復帰未達：時間帯判定",
+          "rules": [
+            {
+              "when": "hour >= 18 || hour < 5",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "label": "18〜5時は撤収"
+            }
+          ],
+          "fallbackNodeId": "dr_mini"
         }
       ]
     }
