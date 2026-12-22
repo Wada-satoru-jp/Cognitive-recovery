@@ -5859,22 +5859,23 @@ window.COGNITIVE_RECOVERY_DATA = {
               "nextNodeId": "wa_mood_gate"
             },
             {
-              "label": "食後で眠い・頭がぼーっとする",
+              "label": "眠くてぼーっとする",
               "nextNodeId": "wa_desk_food",
               "effects": "fatigue += 3"
             },
             {
-              "label": "話しかけられて流れが切れた",
-              "nextNodeId": "wa_desk_interrupt"
+              "label": "疲れが蓄積して集中できない",
+              "nextNodeId": "wa_desk_tired",
+              "effects": "fatigue += 3"
             },
             {
               "label": "電話・打ち合わせが終わったところ",
               "nextNodeId": "wa_desk_after_meeting"
             },
             {
-              "label": "上司とのことで頭がいっぱい",
-              "nextNodeId": "wa_prob_conflict",
-              "effects": "load = problems, loadLabel = 問題が山積み, microStep = 言いたいことをメモに1行書いて閉じる"
+              "label": "外部ストレスがメンタルを支配している",
+              "nextNodeId": "wa_desk_stress",
+              "effects": "load = problems, loadLabel = 外部ストレス, stress += 3"
             }
           ]
         },
@@ -5888,13 +5889,13 @@ window.COGNITIVE_RECOVERY_DATA = {
           "text": "",
           "textVariants": [
             {
-              "text": "食後は一番落ちる時間だ。座ったまま粘ると寝るぞ。"
+              "text": "眠いまま座って粘ると、そのまま寝るぞ。一回立て。"
             },
             {
-              "text": "立って3分作業しろ。立ったままでも図面は見られる。"
+              "text": "立って3分作業しろ。立ったままでも画面は見られる。"
             },
             {
-              "text": "食べて眠くなって、そのまま夜まで流れる。その入口に立ってるぞ。",
+              "text": "ぼーっとしたまま、気づいたら夜になってる。その入口に立ってるぞ。",
               "tag": "strong"
             }
           ],
@@ -5962,26 +5963,106 @@ window.COGNITIVE_RECOVERY_DATA = {
           "retryNodeId": "wa_mood_gate"
         },
         {
-          "id": "wa_desk_interrupt",
+          "id": "wa_desk_tired",
           "type": "dialogue",
-          "characterId": "rei",
-          "expression": "normal",
-          "backgroundId": "bg_focus_night",
-          "sceneId": "desk_interrupt",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_tired",
           "text": "",
           "textVariants": [
             {
-              "text": "話しかけられて切れた流れは、自分で戻さないと戻らないよ。"
+              "text": "集中できないのは、だらけてるからじゃないよ。疲れがたまってるんだね。"
             },
             {
-              "text": "どこまでやってたか、画面のその場所を指でさそう。それが戻り道。"
+              "text": "ためこんだ疲れは、気合いでは消えないよ。今日は使う力を減らして進もう。"
             },
             {
-              "text": "切れたのは集中であって、仕事じゃない。続きの1か所からいこう。"
+              "text": "ここまで休まず来たんだね。いつもの半分の力で進めるやり方にしよう。"
             }
           ],
-          "nextNodeId": "wa_mood_gate",
-          "effects": "microStep = 中断した場所の続きを1か所だけやる"
+          "nextNodeId": "wa_desk_tired_pick"
+        },
+        {
+          "id": "wa_desk_tired_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今の体力だと、どれならできそう？",
+          "choices": [
+            {
+              "label": "10分だけ席を離れて休む",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = focus, loadLabel = 疲れの蓄積"
+            },
+            {
+              "label": "頭を使わない軽い作業だけやる",
+              "nextNodeId": "wa_back_time",
+              "effects": "loadLabel = 疲れの蓄積, microStep = 頭を使わない作業を1つだけ片付ける"
+            },
+            {
+              "label": "今日は早めに切り上げて帰る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 疲れの蓄積",
+              "showIf": "hour >= 17 || hour < 5"
+            },
+            {
+              "label": "何日も疲れが抜けない",
+              "nextNodeId": "office_break/bk_v_long",
+              "effects": "loadLabel = 疲れの蓄積"
+            }
+          ]
+        },
+        {
+          "id": "wa_desk_stress",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_stress",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "外から来たストレスに、頭の中を占領されてるんだね。集中できなくて当たり前だよ。"
+            },
+            {
+              "text": "それはあなたの中から出たものじゃないよ。外から来たものは、いったん外に置こう。"
+            },
+            {
+              "text": "消そうとしなくていいよ。仕事をする間だけ、少し横にどいてもらおう。"
+            }
+          ],
+          "nextNodeId": "wa_desk_stress_pick"
+        },
+        {
+          "id": "wa_desk_stress_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、どうするのがいちばん楽になりそう？",
+          "choices": [
+            {
+              "label": "まず吐き出したい",
+              "nextNodeId": "office_break/bk_vent_write",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "1行メモに書いて閉じて、作業に戻る",
+              "nextNodeId": "wa_back_time",
+              "effects": "microStep = 気になることをメモに1行書いて閉じる"
+            },
+            {
+              "label": "10分だけ席を離れたい",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "もう限界に近い",
+              "nextNodeId": "office_break/bk_v_limit"
+            }
+          ]
         },
         {
           "id": "wa_desk_after_meeting",
@@ -9734,22 +9815,23 @@ window.COGNITIVE_RECOVERY_DATA = {
               "nextNodeId": "pl_mood_gate"
             },
             {
-              "label": "食後で眠い・頭がぼーっとする",
+              "label": "眠くてぼーっとする",
               "nextNodeId": "pl_desk_food",
               "effects": "fatigue += 3"
             },
             {
-              "label": "話しかけられて流れが切れた",
-              "nextNodeId": "pl_desk_interrupt"
+              "label": "疲れが蓄積して集中できない",
+              "nextNodeId": "pl_desk_tired",
+              "effects": "fatigue += 3"
             },
             {
               "label": "電話・打ち合わせが終わったところ",
               "nextNodeId": "pl_desk_after_meeting"
             },
             {
-              "label": "上司とのことで頭がいっぱい",
-              "nextNodeId": "pl_prob_conflict",
-              "effects": "load = problems, loadLabel = 問題が山積み, microStep = 言いたいことをメモに1行書いて閉じる"
+              "label": "外部ストレスがメンタルを支配している",
+              "nextNodeId": "pl_desk_stress",
+              "effects": "load = problems, loadLabel = 外部ストレス, stress += 3"
             }
           ]
         },
@@ -9763,13 +9845,13 @@ window.COGNITIVE_RECOVERY_DATA = {
           "text": "",
           "textVariants": [
             {
-              "text": "食後は一番落ちる時間だ。座ったまま粘ると寝るぞ。"
+              "text": "眠いまま座って粘ると、そのまま寝るぞ。一回立て。"
             },
             {
-              "text": "立って3分作業しろ。立ったままでも図面は見られる。"
+              "text": "立って3分作業しろ。立ったままでも画面は見られる。"
             },
             {
-              "text": "食べて眠くなって、そのまま夜まで流れる。その入口に立ってるぞ。",
+              "text": "ぼーっとしたまま、気づいたら夜になってる。その入口に立ってるぞ。",
               "tag": "strong"
             }
           ],
@@ -9837,26 +9919,106 @@ window.COGNITIVE_RECOVERY_DATA = {
           "retryNodeId": "pl_mood_gate"
         },
         {
-          "id": "pl_desk_interrupt",
+          "id": "pl_desk_tired",
           "type": "dialogue",
-          "characterId": "rei",
-          "expression": "normal",
-          "backgroundId": "bg_focus_night",
-          "sceneId": "desk_interrupt",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_tired",
           "text": "",
           "textVariants": [
             {
-              "text": "話しかけられて切れた流れは、自分で戻さないと戻らないよ。"
+              "text": "集中できないのは、だらけてるからじゃないよ。疲れがたまってるんだね。"
             },
             {
-              "text": "どこまでやってたか、画面のその場所を指でさそう。それが戻り道。"
+              "text": "ためこんだ疲れは、気合いでは消えないよ。今日は使う力を減らして進もう。"
             },
             {
-              "text": "切れたのは集中であって、仕事じゃない。続きの1か所からいこう。"
+              "text": "ここまで休まず来たんだね。いつもの半分の力で進めるやり方にしよう。"
             }
           ],
-          "nextNodeId": "pl_mood_gate",
-          "effects": "microStep = 中断した場所の続きを1か所だけやる"
+          "nextNodeId": "pl_desk_tired_pick"
+        },
+        {
+          "id": "pl_desk_tired_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今の体力だと、どれならできそう？",
+          "choices": [
+            {
+              "label": "10分だけ席を離れて休む",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = focus, loadLabel = 疲れの蓄積"
+            },
+            {
+              "label": "頭を使わない軽い作業だけやる",
+              "nextNodeId": "pl_back_time",
+              "effects": "loadLabel = 疲れの蓄積, microStep = 頭を使わない作業を1つだけ片付ける"
+            },
+            {
+              "label": "今日は早めに切り上げて帰る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 疲れの蓄積",
+              "showIf": "hour >= 17 || hour < 5"
+            },
+            {
+              "label": "何日も疲れが抜けない",
+              "nextNodeId": "office_break/bk_v_long",
+              "effects": "loadLabel = 疲れの蓄積"
+            }
+          ]
+        },
+        {
+          "id": "pl_desk_stress",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_stress",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "外から来たストレスに、頭の中を占領されてるんだね。集中できなくて当たり前だよ。"
+            },
+            {
+              "text": "それはあなたの中から出たものじゃないよ。外から来たものは、いったん外に置こう。"
+            },
+            {
+              "text": "消そうとしなくていいよ。仕事をする間だけ、少し横にどいてもらおう。"
+            }
+          ],
+          "nextNodeId": "pl_desk_stress_pick"
+        },
+        {
+          "id": "pl_desk_stress_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、どうするのがいちばん楽になりそう？",
+          "choices": [
+            {
+              "label": "まず吐き出したい",
+              "nextNodeId": "office_break/bk_vent_write",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "1行メモに書いて閉じて、作業に戻る",
+              "nextNodeId": "pl_back_time",
+              "effects": "microStep = 気になることをメモに1行書いて閉じる"
+            },
+            {
+              "label": "10分だけ席を離れたい",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "もう限界に近い",
+              "nextNodeId": "office_break/bk_v_limit"
+            }
+          ]
         },
         {
           "id": "pl_desk_after_meeting",
@@ -13690,22 +13852,23 @@ window.COGNITIVE_RECOVERY_DATA = {
               "nextNodeId": "al_mood_gate"
             },
             {
-              "label": "食後で眠い・頭がぼーっとする",
+              "label": "眠くてぼーっとする",
               "nextNodeId": "al_desk_food",
               "effects": "fatigue += 3"
             },
             {
-              "label": "話しかけられて流れが切れた",
-              "nextNodeId": "al_desk_interrupt"
+              "label": "疲れが蓄積して集中できない",
+              "nextNodeId": "al_desk_tired",
+              "effects": "fatigue += 3"
             },
             {
               "label": "電話・打ち合わせが終わったところ",
               "nextNodeId": "al_desk_after_meeting"
             },
             {
-              "label": "上司とのことで頭がいっぱい",
-              "nextNodeId": "al_prob_conflict",
-              "effects": "load = problems, loadLabel = 問題が山積み, microStep = 言いたいことをメモに1行書いて閉じる"
+              "label": "外部ストレスがメンタルを支配している",
+              "nextNodeId": "al_desk_stress",
+              "effects": "load = problems, loadLabel = 外部ストレス, stress += 3"
             }
           ]
         },
@@ -13719,13 +13882,13 @@ window.COGNITIVE_RECOVERY_DATA = {
           "text": "",
           "textVariants": [
             {
-              "text": "食後は一番落ちる時間だ。座ったまま粘ると寝るぞ。"
+              "text": "眠いまま座って粘ると、そのまま寝るぞ。一回立て。"
             },
             {
-              "text": "立って3分作業しろ。立ったままでも図面は見られる。"
+              "text": "立って3分作業しろ。立ったままでも画面は見られる。"
             },
             {
-              "text": "食べて眠くなって、そのまま夜まで流れる。その入口に立ってるぞ。",
+              "text": "ぼーっとしたまま、気づいたら夜になってる。その入口に立ってるぞ。",
               "tag": "strong"
             }
           ],
@@ -13793,26 +13956,106 @@ window.COGNITIVE_RECOVERY_DATA = {
           "retryNodeId": "al_mood_gate"
         },
         {
-          "id": "al_desk_interrupt",
+          "id": "al_desk_tired",
           "type": "dialogue",
-          "characterId": "rei",
-          "expression": "normal",
-          "backgroundId": "bg_focus_night",
-          "sceneId": "desk_interrupt",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_tired",
           "text": "",
           "textVariants": [
             {
-              "text": "話しかけられて切れた流れは、自分で戻さないと戻らないよ。"
+              "text": "集中できないのは、だらけてるからじゃないよ。疲れがたまってるんだね。"
             },
             {
-              "text": "どこまでやってたか、画面のその場所を指でさそう。それが戻り道。"
+              "text": "ためこんだ疲れは、気合いでは消えないよ。今日は使う力を減らして進もう。"
             },
             {
-              "text": "切れたのは集中であって、仕事じゃない。続きの1か所からいこう。"
+              "text": "ここまで休まず来たんだね。いつもの半分の力で進めるやり方にしよう。"
             }
           ],
-          "nextNodeId": "al_mood_gate",
-          "effects": "microStep = 中断した場所の続きを1か所だけやる"
+          "nextNodeId": "al_desk_tired_pick"
+        },
+        {
+          "id": "al_desk_tired_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今の体力だと、どれならできそう？",
+          "choices": [
+            {
+              "label": "10分だけ席を離れて休む",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = focus, loadLabel = 疲れの蓄積"
+            },
+            {
+              "label": "頭を使わない軽い作業だけやる",
+              "nextNodeId": "al_back_time",
+              "effects": "loadLabel = 疲れの蓄積, microStep = 頭を使わない作業を1つだけ片付ける"
+            },
+            {
+              "label": "今日は早めに切り上げて帰る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 疲れの蓄積",
+              "showIf": "hour >= 17 || hour < 5"
+            },
+            {
+              "label": "何日も疲れが抜けない",
+              "nextNodeId": "office_break/bk_v_long",
+              "effects": "loadLabel = 疲れの蓄積"
+            }
+          ]
+        },
+        {
+          "id": "al_desk_stress",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_stress",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "外から来たストレスに、頭の中を占領されてるんだね。集中できなくて当たり前だよ。"
+            },
+            {
+              "text": "それはあなたの中から出たものじゃないよ。外から来たものは、いったん外に置こう。"
+            },
+            {
+              "text": "消そうとしなくていいよ。仕事をする間だけ、少し横にどいてもらおう。"
+            }
+          ],
+          "nextNodeId": "al_desk_stress_pick"
+        },
+        {
+          "id": "al_desk_stress_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、どうするのがいちばん楽になりそう？",
+          "choices": [
+            {
+              "label": "まず吐き出したい",
+              "nextNodeId": "office_break/bk_vent_write",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "1行メモに書いて閉じて、作業に戻る",
+              "nextNodeId": "al_back_time",
+              "effects": "microStep = 気になることをメモに1行書いて閉じる"
+            },
+            {
+              "label": "10分だけ席を離れたい",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "もう限界に近い",
+              "nextNodeId": "office_break/bk_v_limit"
+            }
+          ]
         },
         {
           "id": "al_desk_after_meeting",
@@ -17668,22 +17911,23 @@ window.COGNITIVE_RECOVERY_DATA = {
               "nextNodeId": "we_mood_gate"
             },
             {
-              "label": "食後で眠い・頭がぼーっとする",
+              "label": "眠くてぼーっとする",
               "nextNodeId": "we_desk_food",
               "effects": "fatigue += 3"
             },
             {
-              "label": "話しかけられて流れが切れた",
-              "nextNodeId": "we_desk_interrupt"
+              "label": "疲れが蓄積して集中できない",
+              "nextNodeId": "we_desk_tired",
+              "effects": "fatigue += 3"
             },
             {
               "label": "電話・打ち合わせが終わったところ",
               "nextNodeId": "we_desk_after_meeting"
             },
             {
-              "label": "上司とのことで頭がいっぱい",
-              "nextNodeId": "we_prob_conflict",
-              "effects": "load = problems, loadLabel = 問題が山積み, microStep = 言いたいことをメモに1行書いて閉じる"
+              "label": "外部ストレスがメンタルを支配している",
+              "nextNodeId": "we_desk_stress",
+              "effects": "load = problems, loadLabel = 外部ストレス, stress += 3"
             }
           ]
         },
@@ -17697,13 +17941,13 @@ window.COGNITIVE_RECOVERY_DATA = {
           "text": "",
           "textVariants": [
             {
-              "text": "食後は一番落ちる時間だ。座ったまま粘ると寝るぞ。"
+              "text": "眠いまま座って粘ると、そのまま寝るぞ。一回立て。"
             },
             {
-              "text": "立って3分作業しろ。立ったままでも図面は見られる。"
+              "text": "立って3分作業しろ。立ったままでも画面は見られる。"
             },
             {
-              "text": "食べて眠くなって、そのまま夜まで流れる。その入口に立ってるぞ。",
+              "text": "ぼーっとしたまま、気づいたら夜になってる。その入口に立ってるぞ。",
               "tag": "strong"
             }
           ],
@@ -17771,26 +18015,106 @@ window.COGNITIVE_RECOVERY_DATA = {
           "retryNodeId": "we_mood_gate"
         },
         {
-          "id": "we_desk_interrupt",
+          "id": "we_desk_tired",
           "type": "dialogue",
-          "characterId": "rei",
-          "expression": "normal",
-          "backgroundId": "bg_focus_night",
-          "sceneId": "desk_interrupt",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_tired",
           "text": "",
           "textVariants": [
             {
-              "text": "話しかけられて切れた流れは、自分で戻さないと戻らないよ。"
+              "text": "集中できないのは、だらけてるからじゃないよ。疲れがたまってるんだね。"
             },
             {
-              "text": "どこまでやってたか、画面のその場所を指でさそう。それが戻り道。"
+              "text": "ためこんだ疲れは、気合いでは消えないよ。今日は使う力を減らして進もう。"
             },
             {
-              "text": "切れたのは集中であって、仕事じゃない。続きの1か所からいこう。"
+              "text": "ここまで休まず来たんだね。いつもの半分の力で進めるやり方にしよう。"
             }
           ],
-          "nextNodeId": "we_mood_gate",
-          "effects": "microStep = 中断した場所の続きを1か所だけやる"
+          "nextNodeId": "we_desk_tired_pick"
+        },
+        {
+          "id": "we_desk_tired_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今の体力だと、どれならできそう？",
+          "choices": [
+            {
+              "label": "10分だけ席を離れて休む",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = focus, loadLabel = 疲れの蓄積"
+            },
+            {
+              "label": "頭を使わない軽い作業だけやる",
+              "nextNodeId": "we_back_time",
+              "effects": "loadLabel = 疲れの蓄積, microStep = 頭を使わない作業を1つだけ片付ける"
+            },
+            {
+              "label": "今日は早めに切り上げて帰る",
+              "nextNodeId": "work_avoidance/sc_pack_up",
+              "effects": "reason = 疲れの蓄積",
+              "showIf": "hour >= 17 || hour < 5"
+            },
+            {
+              "label": "何日も疲れが抜けない",
+              "nextNodeId": "office_break/bk_v_long",
+              "effects": "loadLabel = 疲れの蓄積"
+            }
+          ]
+        },
+        {
+          "id": "we_desk_stress",
+          "type": "dialogue",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "sceneId": "desk_stress",
+          "text": "",
+          "textVariants": [
+            {
+              "text": "外から来たストレスに、頭の中を占領されてるんだね。集中できなくて当たり前だよ。"
+            },
+            {
+              "text": "それはあなたの中から出たものじゃないよ。外から来たものは、いったん外に置こう。"
+            },
+            {
+              "text": "消そうとしなくていいよ。仕事をする間だけ、少し横にどいてもらおう。"
+            }
+          ],
+          "nextNodeId": "we_desk_stress_pick"
+        },
+        {
+          "id": "we_desk_stress_pick",
+          "type": "choice",
+          "characterId": "mina",
+          "expression": "gentle",
+          "backgroundId": "bg_calm_forest",
+          "text": "今、どうするのがいちばん楽になりそう？",
+          "choices": [
+            {
+              "label": "まず吐き出したい",
+              "nextNodeId": "office_break/bk_vent_write",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "1行メモに書いて閉じて、作業に戻る",
+              "nextNodeId": "we_back_time",
+              "effects": "microStep = 気になることをメモに1行書いて閉じる"
+            },
+            {
+              "label": "10分だけ席を離れたい",
+              "nextNodeId": "office_break/bk_place",
+              "effects": "breakMode = vent"
+            },
+            {
+              "label": "もう限界に近い",
+              "nextNodeId": "office_break/bk_v_limit"
+            }
+          ]
         },
         {
           "id": "we_desk_after_meeting",
