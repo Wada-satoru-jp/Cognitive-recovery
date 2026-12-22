@@ -809,6 +809,7 @@
       let countdownInterval = null;
       let countdownRemainingSec = 0;
       let countdownRunning = false;
+      let countdownTick = null;
 
       // DOM refs
       const homeScreen = document.getElementById("homeScreen");
@@ -1430,7 +1431,9 @@
           stepCount: 0,
           actionCompleted: 0,
           actionElapsedSec: 0,
-          actionTimedOut: 0
+          actionTimedOut: 0,
+          actionAwayMin: 0,
+          timerEndTime: ""
         };
         (appData.variables || []).forEach(function (v) {
           if (!v || !v.name) return;
@@ -1681,7 +1684,47 @@
           clearInterval(countdownInterval);
           countdownInterval = null;
         }
+        countdownTick = null;
         countdownRunning = false;
+      }
+
+      // 残り時間は「終わる時刻」から計算する（画面を閉じてタイマーが止まっても、開き直せば正しい残りになる）
+      function runCountdown(onTick, onDone) {
+        stopCountdown();
+        const deadline = Date.now() + countdownRemainingSec * 1000;
+        countdownRunning = true;
+        countdownTick = function () {
+          countdownRemainingSec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          onTick();
+          if (countdownRemainingSec <= 0) {
+            stopCountdown();
+            onDone();
+          }
+        };
+        countdownInterval = setInterval(countdownTick, 500);
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && countdownTick) countdownTick();
+      });
+
+      function getActionSeconds(node) {
+        let totalSec = Math.max(5, Number(node.timerSeconds) || 30);
+        if (node.timerSecondsVar && sessionVars[node.timerSecondsVar] !== undefined && Number(sessionVars[node.timerSecondsVar]) > 0) {
+          totalSec = Math.max(5, Math.round(Number(sessionVars[node.timerSecondsVar])));
+        } else if (node.timerUntilHour !== undefined && node.timerUntilHour !== null && node.timerUntilHour !== "") {
+          const targetHour = Number(node.timerUntilHour);
+          if (!isNaN(targetHour)) {
+            const now = new Date();
+            const hasSimHour = (simParams.hour !== null && !isNaN(simParams.hour));
+            const curHour = hasSimHour ? simParams.hour : now.getHours();
+            const curMin = hasSimHour ? 0 : now.getMinutes();
+            const curSec = curHour * 3600 + curMin * 60;
+            let targetSec = targetHour * 3600;
+            if (targetSec <= curSec) targetSec += 24 * 3600;
+            totalSec = Math.max(60, targetSec - curSec);
+          }
+        }
+        return totalSec;
       }
 
       function formatMMSS(sec) {
@@ -1744,18 +1787,13 @@
             if (countdownRemainingSec <= 0) {
               countdownRemainingSec = mins * 60;
             }
-            countdownRunning = true;
             timerToggleBtn.textContent = "一時停止";
-            countdownInterval = setInterval(function () {
-              countdownRemainingSec -= 1;
+            runCountdown(function () {
               timerDisplay.textContent = formatMMSS(countdownRemainingSec);
-              if (countdownRemainingSec <= 0) {
-                stopCountdown();
-                timerToggleBtn.textContent = "完了";
-                timerDisplay.textContent = "00:00";
-                showEndingDone();
-              }
-            }, 1000);
+            }, function () {
+              timerToggleBtn.textContent = "完了";
+              showEndingDone();
+            });
           }
         });
 
@@ -1904,25 +1942,12 @@
 
       function renderActionCard(node) {
         stopCountdown();
-        let totalSec = Math.max(5, Number(node.timerSeconds) || 30);
-        if (node.timerSecondsVar && sessionVars[node.timerSecondsVar] !== undefined && Number(sessionVars[node.timerSecondsVar]) > 0) {
-          totalSec = Math.max(5, Math.round(Number(sessionVars[node.timerSecondsVar])));
-        } else if (node.timerUntilHour !== undefined && node.timerUntilHour !== null && node.timerUntilHour !== "") {
-          const targetHour = Number(node.timerUntilHour);
-          if (!isNaN(targetHour)) {
-            const now = new Date();
-            const hasSimHour = (simParams.hour !== null && !isNaN(simParams.hour));
-            const curHour = hasSimHour ? simParams.hour : now.getHours();
-            const curMin = hasSimHour ? 0 : now.getMinutes();
-            const curSec = curHour * 3600 + curMin * 60;
-            let targetSec = targetHour * 3600;
-            if (targetSec <= curSec) targetSec += 24 * 3600;
-            totalSec = Math.max(60, targetSec - curSec);
-          }
-        }
+        const totalSec = getActionSeconds(node);
         countdownRemainingSec = totalSec;
         let elapsedSec = 0;
         let timedOut = 0;
+        let awayFromMs = Date.now(); // 開始を押した時刻（押していなければ表示した時刻）
+        let started = false;
 
         interactiveCard.style.display = "flex";
         interactiveCard.classList.remove("hidden");
@@ -1950,21 +1975,19 @@
             tBtn.textContent = "▶ 再開";
           } else {
             if (countdownRemainingSec <= 0) countdownRemainingSec = totalSec;
-            countdownRunning = true;
+            if (!started) { started = true; awayFromMs = Date.now(); }
             tBtn.textContent = "⏸ 停止";
-            countdownInterval = setInterval(function () {
-              countdownRemainingSec -= 1;
-              elapsedSec += 1;
+            const baseElapsed = elapsedSec;
+            const baseRemaining = countdownRemainingSec;
+            runCountdown(function () {
+              elapsedSec = baseElapsed + baseRemaining - countdownRemainingSec;
               disp.textContent = formatMMSS(countdownRemainingSec);
-              if (countdownRemainingSec <= 0) {
-                stopCountdown();
-                timedOut = 1;
-                tBtn.textContent = "✓ タイムアップ";
-                disp.textContent = "00:00";
-                playGentleChime();
-                vibrateLight(40);
-              }
-            }, 1000);
+            }, function () {
+              timedOut = 1;
+              tBtn.textContent = "✓ タイムアップ";
+              playGentleChime();
+              vibrateLight(40);
+            });
           }
         });
 
@@ -1974,6 +1997,7 @@
           sessionVars.actionCompleted = 1;
           sessionVars.actionElapsedSec = elapsedSec;
           sessionVars.actionTimedOut = timedOut;
+          sessionVars.actionAwayMin = Math.floor((Date.now() - awayFromMs) / 60000);
           updatePreviewTelemetry();
           if (node.successNodeId) goToNode(node.successNodeId, true);
           else exitToHome();
@@ -1984,6 +2008,7 @@
           sessionVars.actionCompleted = 0;
           sessionVars.actionElapsedSec = elapsedSec;
           sessionVars.actionTimedOut = timedOut;
+          sessionVars.actionAwayMin = Math.floor((Date.now() - awayFromMs) / 60000);
           updatePreviewTelemetry();
           if (node.retryNodeId) goToNode(node.retryNodeId, true);
           else exitToHome();
@@ -2039,6 +2064,10 @@
         renderCharacter(node.characterId, node.expression);
         if (node.bgmId) applyBgm(node.bgmId);
         playVoice(node.voicePath || "");
+        if (ntype === "action") {
+          const endAt = new Date(Date.now() + clockOffsetMs + getActionSeconds(node) * 1000);
+          sessionVars.timerEndTime = endAt.getHours() + "時" + (endAt.getMinutes() ? endAt.getMinutes() + "分" : "");
+        }
         startTypewriter(pickNodeText(node));
 
         choicesWrap.innerHTML = "";

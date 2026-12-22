@@ -2627,6 +2627,8 @@
       ];
 
       const READONLY_VAR_CATALOG = [
+        { name: "actionAwayMin", label: "ミニ行動にかかった実時間（分）", type: "number", desc: "開始を押してから結果を選ぶまでの分数（画面を閉じていた間も含む）", suggestions: ["5", "10", "13"] },
+        { name: "timerEndTime", label: "ミニ行動タイマーの終わる時刻", type: "text", desc: "ミニ行動の画面で「14時32分」の形になる。セリフに {{timerEndTime}} と書いて使う", suggestions: [] },
         { name: "hour", label: "現在時刻 (0〜23)", type: "number", desc: "起動時の現在「時」を自動取得", suggestions: ["9", "14", "15", "17", "18", "21", "23"] },
         { name: "lateHour", label: "深夜通し時刻 (12〜35)", type: "number", desc: "0〜11時は hour+24（上限時刻比較用）", suggestions: ["24", "25", "27"] },
         { name: "hoursTo17", label: "17時までの残り時間", type: "number", desc: "17時以降の値は 0", suggestions: ["0", "1", "2"] },
@@ -5679,7 +5681,7 @@
           "lastResponseMs", "lastResponseSec", "avgResponseMs", "avgResponseSec",
           "hesitationCount", "rushCount", "tapPace", "stepCount",
           "lastReason", "lastEnding", "lastSituationId",
-          "actionCompleted", "actionElapsedSec", "actionTimedOut"
+          "actionCompleted", "actionElapsedSec", "actionTimedOut", "actionAwayMin", "timerEndTime"
         ];
         const customRows = Object.keys(v).filter(function (k) { return builtin.indexOf(k) === -1; })
           .map(function (k) { return "<div>" + escapeHtml(k) + ": <b>" + escapeHtml(v[k]) + "</b></div>"; }).join("");
